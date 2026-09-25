@@ -204,7 +204,8 @@ def main():
                         "Employee ID": p["emp_id"], "Employer": p["employer"], "Home line": p["home_line"],
                         "Preferred language": p["language"], "Overtime consent": p["overtime_consent"],
                         "Night shift consent": p["night_consent"],
-                        "Company transport arranged": p["transport"]}, warn)
+                        "Company transport arranged": p["transport"],
+                        "Night shift consent required": p["gender"] == "F"}, warn)
                     if cf:
                         body["custom_fields"] = cf
                     try:

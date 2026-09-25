@@ -48,11 +48,11 @@ KIND_CATEGORY = {
 
 
 def ev(day, time, shift, line, kind, title, happened, done, state, reported_by,
-       equipment=None, owner=None, downtime=0, open_=False, priority=1, story="background"):
+       equipment=None, owner=None, downtime=0, open_=False, priority=1, story="background", batch=""):
     return dict(day=day, time=time, shift=shift, line=line, kind=kind, title=title,
                 happened=happened, done=done, state=state, reported_by=reported_by,
                 equipment=equipment, owner=owner, downtime=downtime, open=open_,
-                priority=priority, story=story)
+                priority=priority, story=story, batch=batch)
 
 
 # ---------------------------------------------------------------- tonight
@@ -204,7 +204,7 @@ QUALITY_HOLD_OPEN = ev(
     "Incoming inspection found the mounting holes on batch MC-17 of Model C bracket parts are 2 mm off.",
     "Batch tagged red and moved to the hold area. Supplier informed.",
     "ON HOLD - do not use batch MC-17 until Quality releases it.", "EMP-024",
-    open_=True, priority=3, story="main")
+    open_=True, priority=3, story="main", batch="MC-17")
 
 # ---------------------------------------------------------------- workforce
 ABSENCES = [

@@ -38,8 +38,7 @@ def roster_rows():
           ("EMP-012", -3, "A", "CBE-L3", "Changeover setter", 8, "Worked"),
           ("EMP-012", -2, "A", "CBE-L3", "Changeover setter (2 hours overtime)", 10, "Worked"),
           ("EMP-012", -1, "A", "CBE-L3", "Changeover setter (2 hours overtime)", 10, "Worked"),
-          ("EMP-012", 0, "A", "CBE-L3", "Changeover setter", 8, "Worked"),
-          ("EMP-012", 1, "A", "CBE-L3", "Changeover setter", 8, "Planned")]
+          ("EMP-012", 0, "A", "CBE-L3", "Changeover setter", 8, "Worked")]  # day off on D+1
     # Line 3 operators
     R += _block("EMP-013", range(-4, 1), "B", "CBE-L3", "Station 1-3 operator")
     R += _block("EMP-014", range(-4, 1), "B", "CBE-L3", "Station 4 operator")

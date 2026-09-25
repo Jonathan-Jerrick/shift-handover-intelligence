@@ -14,12 +14,12 @@ Anchor day D = 2026-09-25. 'Tonight' = Shift B of D handing over to Shift C at 2
 | obj:Work Rules | 7 |
 | obj:Station Requirements | 8 |
 | obj:Worker Skills | 23 |
-| obj:Shift Roster | 101 |
+| obj:Shift Roster | 100 |
 | kb | 12 |
 | problems | 3 |
 | tickets | 65 |
 | changes | 7 |
-| **All** | **288** |
+| **All** | **287** |
 
 ## departments
 
@@ -261,7 +261,6 @@ Anchor day D = 2026-09-25. 'Tonight' = Shift B of D handing over to Shift C at 2
 | RST-0926-A-EMP-004 | 2026-09-26 | A | ALL | EMP-004 | Ramesh Subramanian | Shift supervisor | 8 | Planned |
 | RST-0926-A-EMP-007 | 2026-09-26 | A | ALL | EMP-007 | Deepak Nair | Maintenance lead (on call at night) | 8 | Planned |
 | RST-0926-A-EMP-010 | 2026-09-26 | A | ALL | EMP-010 | Arun Prasad | Electrician | 8 | Planned |
-| RST-0926-A-EMP-012 | 2026-09-26 | A | CBE-L3 | EMP-012 | Karthik Selvam | Changeover setter | 8 | Planned |
 | RST-0926-A-EMP-018 | 2026-09-26 | A | CBE-L3 | EMP-018 | Priya Sundaram | Station 4 operator | 8 | Planned |
 | RST-0926-A-EMP-019 | 2026-09-26 | A | CBE-L3 | EMP-019 | Mohan Das | Station 1-3 operator | 8 | Planned |
 | RST-0926-A-EMP-028 | 2026-09-26 | A | PUN-P1 | EMP-028 | Pooja Kulkarni | Paint operator | 8 | Planned |

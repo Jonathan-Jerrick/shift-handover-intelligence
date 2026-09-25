@@ -65,7 +65,7 @@ so the engine proves it finds relationships, not keywords.
 
 | Where | What |
 | --- | --- |
-| Ticket fields | Record ID, Line, Shift, Shift date, Station, Machine ID, Power circuit ID, Owner employee ID, Reported by employee ID, Minutes lost |
+| Ticket fields | Record ID, Line, Shift, Shift date, Station, Machine ID, Power circuit ID, Owner employee ID, Reported by employee ID, Minutes lost, Parts batch (to add) |
 | Ticket categories | Production, Maintenance, Quality, Safety, Workforce, Shift Handover, Housekeeping and Facilities, Shift Risk (each with plain sub-categories) |
 | Change fields | Record ID, Line, Power circuit ID, Skill code needed, Skill level needed, Risk type, Lead employee ID, Task owner employee ID, Parts batch |
 | Problem fields | Record ID, Line, Machine ID |

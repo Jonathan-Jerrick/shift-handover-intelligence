@@ -140,7 +140,7 @@ def build(anchor):
             ("Power circuit", eq["circuit"] if eq else ""),
             ("Shift", SHIFTS[e["shift"]]["name"]), ("Shift date", c.label(d)), ("Time", e["time"]),
             ("Reported by", _name(e["reported_by"])), ("Owner", _name(e["owner"]) if e["owner"] else ""),
-            ("Minutes lost", e["downtime"])])
+            ("Minutes lost", e["downtime"]), ("Parts batch", e.get("batch", ""))])
         desc = card + _sections([("What happened", e["happened"]), ("What was done", e["done"]),
                                  ("Current state", e["state"])]) + FOOTER
         P.add("tickets", rid, subject=P.subject(e["line"], e["day"], e["shift"], e["time"], e["title"]),
@@ -150,7 +150,7 @@ def build(anchor):
                       "Station": eq["station"] if eq else "", "Machine ID": eq["id"] if eq else "",
                       "Power circuit ID": eq["circuit"] if eq else "",
                       "Owner employee ID": e["owner"] or "", "Reported by employee ID": e["reported_by"],
-                      "Minutes lost": e["downtime"]},
+                      "Minutes lost": e["downtime"], "Parts batch": e.get("batch", "")},
               tags=P.tags(e["line"], e["shift"], e["day"], e["kind"], era, e["story"]))
 
     for e in sorted(events.HISTORY, key=lambda x: (x["day"], x["time"])):
