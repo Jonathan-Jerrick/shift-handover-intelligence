@@ -60,3 +60,16 @@ python3 seed_plant.py                           # safe to re-run; skips what exi
 
 Plus 13 days of history, background noise on every line, and a Pune plant with nothing to do with any of it -
 so the engine proves it finds relationships, not keywords.
+
+## Freshservice setup this seeder expects (done on freshworksservicedesk854, 25 Sep)
+
+| Where | What |
+| --- | --- |
+| Ticket fields | Record ID, Line, Shift, Shift date, Station, Machine ID, Power circuit ID, Owner employee ID, Reported by employee ID, Minutes lost |
+| Ticket categories | Production, Maintenance, Quality, Safety, Workforce, Shift Handover, Housekeeping and Facilities, Shift Risk (each with plain sub-categories) |
+| Change fields | Record ID, Line, Power circuit ID, Skill code needed, Skill level needed, Risk type, Lead employee ID, Task owner employee ID, Parts batch |
+| Problem fields | Record ID, Line, Machine ID |
+| Requester fields | Employee ID, Employer, Home line, Preferred language, Overtime consent, Night shift consent, Company transport arranged |
+| Custom objects | Plant Equipment, Shift Calendar, Work Rules, Station Requirements, Worker Skills, Shift Roster |
+
+The seeder maps onto these by label, so a missing field is skipped with a note rather than failing.
