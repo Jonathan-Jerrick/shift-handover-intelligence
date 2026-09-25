@@ -7,3 +7,9 @@ dist/
 *.log
 .DS_Store
 _to_delete*/
+
+Project Overview.md
+
+.seed_state/
+__pycache__/
+_to_delete/
