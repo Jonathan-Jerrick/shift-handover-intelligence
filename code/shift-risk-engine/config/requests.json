@@ -1,0 +1,171 @@
+{
+  "filterTickets": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/tickets/filter",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      },
+      "query": {
+        "query": "<%= context.query %>",
+        "page": "<%= context.page %>",
+        "per_page": "100"
+      }
+    },
+    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+  },
+  "listTickets": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/tickets",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      },
+      "query": {
+        "workspace_id": "<%= iparam.workspace_id %>",
+        "updated_since": "<%= context.updated_since %>",
+        "page": "<%= context.page %>",
+        "per_page": "100"
+      }
+    },
+    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+  },
+  "getTicket": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/tickets/<%= context.ticket_id %>",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      }
+    },
+    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+  },
+  "createTicket": {
+    "schema": {
+      "method": "POST",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/tickets",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      },
+      "query": { "workspace_id": "<%= iparam.workspace_id %>" }
+    },
+    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+  },
+  "updateTicket": {
+    "schema": {
+      "method": "PUT",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/tickets/<%= context.ticket_id %>",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      }
+    },
+    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+  },
+  "addTicketNote": {
+    "schema": {
+      "method": "POST",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/tickets/<%= context.ticket_id %>/notes",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      }
+    },
+    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+  },
+  "listChanges": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/changes",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      },
+      "query": {
+        "workspace_id": "<%= iparam.workspace_id %>",
+        "page": "<%= context.page %>",
+        "per_page": "100"
+      }
+    },
+    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+  },
+  "listObjects": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/objects",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      }
+    },
+    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+  },
+  "listObjectRecords": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/objects/<%= context.object_id %>/records",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      },
+      "query": {
+        "page": "<%= context.page %>",
+        "per_page": "100"
+      }
+    },
+    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+  },
+  "updateObjectRecord": {
+    "schema": {
+      "method": "PUT",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/objects/<%= context.object_id %>/records/<%= context.record_display_id %>",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      }
+    },
+    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+  },
+  "createObjectRecord": {
+    "schema": {
+      "method": "POST",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/objects/<%= context.object_id %>/records",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      }
+    },
+    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+  },
+  "listRequesters": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/requesters",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      },
+      "query": {
+        "page": "<%= context.page %>",
+        "per_page": "100"
+      }
+    },
+    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+  }
+}

@@ -1,15 +1,20 @@
+# Tooling
 node_modules/
 coverage/
 dist/
 .fdk/
+.report.json
+.meta.json
+.serena/
+__pycache__/
+.seed_state/
+
+# Secrets and noise
 .env
 .env.*
 *.log
 .DS_Store
-_to_delete*/
 
+# Local-only
 Project Overview.md
-
-.seed_state/
-__pycache__/
-_to_delete/
+_to_delete*/

@@ -1,0 +1,10 @@
+{
+  "employee_id": "EMP-011",
+  "shift_date": "2026-09-25",
+  "shift": "C",
+  "reason": "Fever since this morning, cannot come in tonight",
+  "reported_via": "Phone call to the shift supervisor",
+  "language": "Tamil",
+  "original_words": "enakku kaaychal, indha iravu vela varamudiyaathu",
+  "line": "CBE-L3"
+}

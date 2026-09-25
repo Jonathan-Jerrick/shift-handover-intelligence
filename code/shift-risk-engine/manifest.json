@@ -1,0 +1,63 @@
+{
+  "platform-version": "3.0",
+  "modules": {
+    "common": {
+      "requests": {
+        "filterTickets": {},
+        "listTickets": {},
+        "getTicket": {},
+        "createTicket": {},
+        "updateTicket": {},
+        "addTicketNote": {},
+        "listChanges": {},
+        "listObjects": {},
+        "listObjectRecords": {},
+        "updateObjectRecord": {},
+        "createObjectRecord": {},
+        "listRequesters": {}
+      },
+      "functions": {
+        "scan_shift_risks": {
+          "timeout": 20
+        },
+        "get_shift_picture": {
+          "timeout": 20
+        },
+        "check_shift_readiness": {
+          "timeout": 20
+        },
+        "find_backfill": {
+          "timeout": 20
+        },
+        "record_absence": {
+          "timeout": 20
+        },
+        "confirm_shift_risks": {
+          "timeout": 20
+        },
+        "assign_backfill": {
+          "timeout": 20
+        },
+        "plant_brief": {
+          "timeout": 20
+        }
+      }
+    },
+    "service_ticket": {
+      "events": {
+        "onTicketCreate": {
+          "handler": "onTicketCreateHandler"
+        },
+        "onTicketUpdate": {
+          "handler": "onTicketUpdateHandler"
+        }
+      }
+    },
+    "service_change": {},
+    "service_user": {}
+  },
+  "engines": {
+    "node": "24.11.0",
+    "fdk": "10.1.9"
+  }
+}

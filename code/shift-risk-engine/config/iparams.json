@@ -1,0 +1,26 @@
+{
+  "freshservice_domain": {
+    "display_name": "Freshservice domain",
+    "description": "Your Freshservice domain, without https:// and without a trailing slash. Example: acme.freshservice.com",
+    "type": "text",
+    "required": true,
+    "regex": {
+      "domain-pattern": "^[a-z0-9-]+\\.freshservice\\.com$",
+      "domain-pattern-error": "Enter the domain only, like acme.freshservice.com"
+    }
+  },
+  "api_key": {
+    "display_name": "Freshservice API key",
+    "description": "An agent API key with permission to read and write tickets, changes, requesters and custom objects. Freshservice > Profile settings > View API key.",
+    "type": "text",
+    "required": true,
+    "secure": true
+  },
+  "workspace_id": {
+    "display_name": "Workspace ID",
+    "description": "The numeric workspace the plant data lives in. Leave as 2 unless your Freshservice uses a different workspace.",
+    "type": "text",
+    "required": true,
+    "default_value": "2"
+  }
+}
