@@ -51,7 +51,7 @@ function isOnLeaveOrAbsent(ctx, employeeId, shiftDate, shift) {
       r.employee_id === employeeId &&
       shifts.parseShiftDate(r.date) === date &&
       shifts.normaliseShift(r.shift) === letter &&
-      ['On leave', 'Absent'].indexOf(r.status) !== -1
+      ['On leave', 'Absent', 'Replaced'].indexOf(r.status) !== -1
   );
   if (rosterSays) return `the roster marks them ${String(rosterSays.status).toLowerCase()} for this shift`;
 
@@ -177,7 +177,7 @@ function rankCandidates(ctx, employeeIds, options) {
   return { eligible, blocked, all: eligible.concat(blocked) };
 }
 
-module.exports = {
+exports = {
   limits,
   restHoursBefore,
   hoursInSevenDays,

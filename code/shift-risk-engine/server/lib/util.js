@@ -16,4 +16,4 @@ function employeeIdOf(person) {
   return person ? person.employeeId : null;
 }
 
-module.exports = { or, nameOf, emailOf, employeeIdOf };
+exports = { or, nameOf, emailOf, employeeIdOf };

@@ -6,6 +6,15 @@ const MAX_PAGES = 20;
 const STATUS = { OPEN: 2, PENDING: 3, RESOLVED: 4, CLOSED: 5 };
 const PRIORITY = { LOW: 1, MEDIUM: 2, HIGH: 3, URGENT: 4 };
 
+// The instance runs a priority matrix: on create, priority is recomputed from
+// urgency and impact (both default to Low), so those have to carry the level.
+const MATRIX = {
+  [PRIORITY.LOW]: { urgency: 1, impact: 1 },
+  [PRIORITY.MEDIUM]: { urgency: 2, impact: 2 },
+  [PRIORITY.HIGH]: { urgency: 3, impact: 2 },
+  [PRIORITY.URGENT]: { urgency: 3, impact: 3 }
+};
+
 function parse(response) {
   if (!response || !response.response) return {};
   try {
@@ -18,6 +27,13 @@ function parse(response) {
 async function invoke(template, options) {
   const response = await $request.invokeTemplate(template, options || {});
   return parse(response);
+}
+
+// The platform runs request bodies through its template engine, so any "<%= %>"
+// in worker-supplied text would be evaluated as code. Writing "<" as its JSON
+// unicode escape is decoded back by Freshservice, but the engine never sees a delimiter.
+function jsonBody(payload) {
+  return JSON.stringify(payload).replace(/</g, '\\u003c');
 }
 
 // Tickets, changes and requesters paginate normally: ?page=N advances and a
@@ -54,6 +70,20 @@ async function listObjectRecords(objectId) {
   return records.map((r) => Object.assign({ __version: r.version }, r.data));
 }
 
+// Custom-object records can be filtered with a single "field : 'value'" query, and a
+// filtered read is not capped the way the plain list is. Callers split large objects
+// into queries that each stay under 100 rows.
+async function queryObjectRecords(objectId, query) {
+  const body = await invoke('queryObjectRecords', {
+    context: { object_id: String(objectId), query }
+  });
+  const records = Array.isArray(body.records) ? body.records : [];
+  if (records.length >= 100) {
+    console.error(`[freshservice] query "${query}" on object ${objectId} returned 100 rows; split it further.`);
+  }
+  return records.map((r) => Object.assign({ __version: r.version }, r.data));
+}
+
 function listChanges() {
   return pageThrough('listChanges', 'changes', (page) => ({ page: String(page) }));
 }
@@ -64,11 +94,13 @@ function listRequesters() {
 
 // Freshservice ticket filters address custom fields by their bare API name,
 // with no cf_ prefix, and reject workspace_id as an unexpected field.
+// The template wraps the query in double quotes itself: FDK splices context
+// values into the template's JSON unescaped, so a " or \ here breaks substitution.
 function filterTickets(query) {
-  return pageThrough('filterTickets', 'tickets', (page) => ({
-    query: `"${query}"`,
-    page: String(page)
-  }));
+  if (/["\\]/.test(query)) {
+    return Promise.reject({ status: 400, message: 'Filter values cannot contain double quotes or backslashes.' });
+  }
+  return pageThrough('filterTickets', 'tickets', (page) => ({ query, page: String(page) }));
 }
 
 async function getTicket(ticketId) {
@@ -77,14 +109,15 @@ async function getTicket(ticketId) {
 }
 
 async function createTicket(payload) {
-  const body = await invoke('createTicket', { body: JSON.stringify(payload) });
+  const withMatrix = Object.assign({}, MATRIX[payload.priority] || {}, payload);
+  const body = await invoke('createTicket', { body: jsonBody(withMatrix) });
   return body.ticket || null;
 }
 
 async function updateTicket(ticketId, payload) {
   const body = await invoke('updateTicket', {
     context: { ticket_id: String(ticketId) },
-    body: JSON.stringify(payload)
+    body: jsonBody(payload)
   });
   return body.ticket || null;
 }
@@ -93,7 +126,7 @@ async function addTicketNote(ticketId, bodyHtml, isPrivate) {
   const payload = { body: bodyHtml, private: isPrivate !== false };
   const body = await invoke('addTicketNote', {
     context: { ticket_id: String(ticketId) },
-    body: JSON.stringify(payload)
+    body: jsonBody(payload)
   });
   return body.conversation || null;
 }
@@ -101,7 +134,7 @@ async function addTicketNote(ticketId, bodyHtml, isPrivate) {
 async function updateObjectRecord(objectId, displayId, data) {
   const body = await invoke('updateObjectRecord', {
     context: { object_id: String(objectId), record_display_id: String(displayId) },
-    body: JSON.stringify({ data })
+    body: jsonBody({ data })
   });
   return body.record || null;
 }
@@ -109,15 +142,16 @@ async function updateObjectRecord(objectId, displayId, data) {
 async function createObjectRecord(objectId, data) {
   const body = await invoke('createObjectRecord', {
     context: { object_id: String(objectId) },
-    body: JSON.stringify({ data })
+    body: jsonBody({ data })
   });
   return body.record || null;
 }
 
-module.exports = {
+exports = {
   STATUS,
   PRIORITY,
   listObjectRecords,
+  queryObjectRecords,
   listChanges,
   listRequesters,
   filterTickets,

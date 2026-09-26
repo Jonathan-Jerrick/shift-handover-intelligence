@@ -17,39 +17,76 @@
         "from_shift": {
           "type": "string",
           "description": "The shift that is handing over: A, B or C. The scan checks the shift that takes over from it.",
-          "enum": ["A", "B", "C"]
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
         }
       },
-      "required": ["line", "shift_date", "from_shift"]
+      "required": [
+        "line",
+        "shift_date",
+        "from_shift"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "line": { "type": "string", "description": "The line that was scanned" },
-        "shift_at_risk": { "type": "string", "description": "The incoming shift the risks apply to" },
-        "shift_date": { "type": "string", "description": "Shift date of the incoming shift" },
+        "line": {
+          "type": "string",
+          "description": "The line that was scanned"
+        },
+        "shift_at_risk": {
+          "type": "string",
+          "description": "The incoming shift the risks apply to"
+        },
+        "shift_date": {
+          "type": "string",
+          "description": "Shift date of the incoming shift"
+        },
         "risks": {
           "type": "array",
           "description": "One entry per shift risk found",
           "items": {
             "type": "object",
             "properties": {
-              "type": { "type": "string", "description": "Full name of the rule that fired" },
-              "headline": { "type": "string", "description": "Plain sentence describing the collision" },
-              "who_must_act": { "type": "string", "description": "Named person, employee ID, role and deadline" },
-              "ticket_id": { "type": "integer", "description": "Freshservice ticket id for this risk" },
-              "status": { "type": "string", "description": "Open, Pending or Resolved" },
-              "outcome": { "type": "string", "description": "created, updated, reopened or unchanged" }
+              "type": {
+                "type": "string",
+                "description": "Full name of the rule that fired"
+              },
+              "headline": {
+                "type": "string",
+                "description": "Plain sentence describing the collision"
+              },
+              "who_must_act": {
+                "type": "string",
+                "description": "Named person, employee ID, role and deadline"
+              },
+              "ticket_id": {
+                "type": "integer",
+                "description": "Freshservice ticket id for this risk"
+              },
+              "status": {
+                "type": "string",
+                "description": "Open, Pending or Resolved"
+              },
+              "outcome": {
+                "type": "string",
+                "description": "created, updated, reopened or unchanged"
+              }
             }
           }
         },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
       }
     }
   },
-
   "get_shift_picture": {
     "display_name": "Get the shift picture",
     "description": "Get everything about one shift on one line in a single call: machine stops grouped by machine with minutes lost and how many times the same machine stopped in the last 14 days, open repairs, monitoring items, quality holds, absences and leave, the planned work waiting in the next shift, the next shift's roster, and the open shift risks. Call this when running a shift handover, when the user asks how a shift went, or before accepting anyone's claim that a shift was quiet. The quiet_shift_claim_valid field is true only when there were genuinely no stops, no open repairs, no planned work and no open risks, so use it to challenge a handover that says nothing happened.",
@@ -57,29 +94,88 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "line": { "type": "string", "description": "The production line code, for example CBE-L3." },
-        "shift_date": { "type": "string", "description": "The shift date as YYYY-MM-DD." },
-        "shift": { "type": "string", "description": "Which shift: A, B or C.", "enum": ["A", "B", "C"] }
+        "line": {
+          "type": "string",
+          "description": "The production line code, for example CBE-L3."
+        },
+        "shift_date": {
+          "type": "string",
+          "description": "The shift date as YYYY-MM-DD."
+        },
+        "shift": {
+          "type": "string",
+          "description": "Which shift: A, B or C.",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        }
       },
-      "required": ["line", "shift_date", "shift"]
+      "required": [
+        "line",
+        "shift_date",
+        "shift"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "stops_this_shift": { "type": "array", "description": "Machine stops grouped by machine", "items": { "type": "object" } },
-        "open_repairs": { "type": "array", "description": "Repairs still open on this line", "items": { "type": "object" } },
-        "quality_holds": { "type": "array", "description": "Open quality holds", "items": { "type": "object" } },
-        "planned_work_next_shift": { "type": "array", "description": "Changes planned inside the next shift window", "items": { "type": "object" } },
-        "next_shift_roster": { "type": "array", "description": "Who is rostered for the next shift", "items": { "type": "object" } },
-        "open_shift_risks": { "type": "array", "description": "Shift risks still open for this shift", "items": { "type": "object" } },
-        "quiet_shift_claim_valid": { "type": "boolean", "description": "True only if nothing is carrying into the next shift" },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "stops_this_shift": {
+          "type": "array",
+          "description": "Machine stops grouped by machine",
+          "items": {
+            "type": "object"
+          }
+        },
+        "open_repairs": {
+          "type": "array",
+          "description": "Repairs still open on this line",
+          "items": {
+            "type": "object"
+          }
+        },
+        "quality_holds": {
+          "type": "array",
+          "description": "Open quality holds",
+          "items": {
+            "type": "object"
+          }
+        },
+        "planned_work_next_shift": {
+          "type": "array",
+          "description": "Changes planned inside the next shift window",
+          "items": {
+            "type": "object"
+          }
+        },
+        "next_shift_roster": {
+          "type": "array",
+          "description": "Who is rostered for the next shift",
+          "items": {
+            "type": "object"
+          }
+        },
+        "open_shift_risks": {
+          "type": "array",
+          "description": "Shift risks still open for this shift",
+          "items": {
+            "type": "object"
+          }
+        },
+        "quiet_shift_claim_valid": {
+          "type": "boolean",
+          "description": "True only if nothing is carrying into the next shift"
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
       }
     }
   },
-
   "check_shift_readiness": {
     "display_name": "Check shift readiness",
     "description": "Check whether a shift is actually staffed, by testing the roster against absences and against the station requirements for that line. Call this when the user asks if the next shift is covered, or before a shift starts. Returns which roles are filled, which are short and by how many people, and the shift risks already open for that shift. A role counts as filled only when enough people who are genuinely available hold the required skill at the required level.",
@@ -87,25 +183,60 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "line": { "type": "string", "description": "The production line code, for example CBE-L3." },
-        "shift_date": { "type": "string", "description": "The shift date as YYYY-MM-DD." },
-        "shift": { "type": "string", "description": "Which shift: A, B or C.", "enum": ["A", "B", "C"] }
+        "line": {
+          "type": "string",
+          "description": "The production line code, for example CBE-L3."
+        },
+        "shift_date": {
+          "type": "string",
+          "description": "The shift date as YYYY-MM-DD."
+        },
+        "shift": {
+          "type": "string",
+          "description": "Which shift: A, B or C.",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        }
       },
-      "required": ["line", "shift_date", "shift"]
+      "required": [
+        "line",
+        "shift_date",
+        "shift"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "filled_roles": { "type": "array", "description": "Roles with enough qualified people", "items": { "type": "object" } },
-        "unfilled_roles": { "type": "array", "description": "Roles that are short", "items": { "type": "object" } },
-        "ready": { "type": "boolean", "description": "True when no role is short" },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "filled_roles": {
+          "type": "array",
+          "description": "Roles with enough qualified people",
+          "items": {
+            "type": "object"
+          }
+        },
+        "unfilled_roles": {
+          "type": "array",
+          "description": "Roles that are short",
+          "items": {
+            "type": "object"
+          }
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "True when no role is short"
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
       }
     }
   },
-
   "find_backfill": {
     "display_name": "Find someone to cover a shift",
     "description": "Rank every worker in the plant who could cover a skill on a given shift, and say in plain words why each person can or cannot. Call this whenever somebody is absent, a role is unfilled, or the user asks who could cover. People are excluded when they are absent or on leave, below the required skill level, would break the rest rule or the 48-hours-in-7-days rule, would need overtime without recorded consent, or fail the night-shift consent rules. Whoever is left is ranked by who is already at work on another line and needs no overtime, then who is most rested, then who has worked fewest hours this week. Always read out the reasons for the people who cannot cover, because that is what stops the supervisor calling them.",
@@ -113,26 +244,63 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "line": { "type": "string", "description": "The production line that needs cover, for example CBE-L3." },
-        "shift_date": { "type": "string", "description": "The shift date as YYYY-MM-DD." },
-        "shift": { "type": "string", "description": "Which shift needs cover: A, B or C.", "enum": ["A", "B", "C"] },
-        "skill_code": { "type": "string", "description": "The skill code that must be covered, for example L3-CHANGEOVER." },
-        "minimum_level": { "type": "integer", "description": "Minimum skill level required, 1 to 4." }
+        "line": {
+          "type": "string",
+          "description": "The production line that needs cover, for example CBE-L3."
+        },
+        "shift_date": {
+          "type": "string",
+          "description": "The shift date as YYYY-MM-DD."
+        },
+        "shift": {
+          "type": "string",
+          "description": "Which shift needs cover: A, B or C.",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "skill_code": {
+          "type": "string",
+          "description": "The skill code that must be covered, for example L3-CHANGEOVER."
+        },
+        "minimum_level": {
+          "type": "integer",
+          "description": "Minimum skill level required, 1 to 4."
+        }
       },
-      "required": ["line", "shift_date", "shift", "skill_code", "minimum_level"]
+      "required": [
+        "line",
+        "shift_date",
+        "shift",
+        "skill_code",
+        "minimum_level"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "ranked": { "type": "array", "description": "Every certified worker, best cover first, each with a plain reason", "items": { "type": "object" } },
-        "recommended": { "type": "object", "description": "The single best person, or null if nobody can cover" },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "ranked": {
+          "type": "array",
+          "description": "Every certified worker, best cover first, each with a plain reason",
+          "items": {
+            "type": "object"
+          }
+        },
+        "recommended": {
+          "type": "object",
+          "description": "The single best person, or null if nobody can cover"
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
       }
     }
   },
-
   "record_absence": {
     "display_name": "Record an absence",
     "description": "Record that a worker will not come to work for a specific shift. Call this the moment somebody reports an absence, however they reported it. It creates the Freshservice absence ticket, keeps the worker's original words as a private note so nothing is lost in translation, marks their roster row Absent, then immediately re-scans that line for new shift risks and returns them. Use the new_risks field to tell the user what their absence just broke, because an absence often turns a covered shift into an uncovered one.",
@@ -140,30 +308,78 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "employee_id": { "type": "string", "description": "Employee ID of the person who is absent, for example EMP-011." },
-        "shift_date": { "type": "string", "description": "The shift date they will miss, as YYYY-MM-DD." },
-        "shift": { "type": "string", "description": "Which shift they will miss: A, B or C.", "enum": ["A", "B", "C"] },
-        "reason": { "type": "string", "description": "Why they cannot come, in plain words." },
-        "reported_via": { "type": "string", "description": "How they reported it, for example a phone call or a message." },
-        "language": { "type": "string", "description": "The language they reported it in, if not English." },
-        "original_words": { "type": "string", "description": "Exactly what they said, in their own language, kept as a private note." },
-        "line": { "type": "string", "description": "The line they work on. Leave empty to use their home line." }
+        "employee_id": {
+          "type": "string",
+          "description": "Employee ID of the person who is absent, for example EMP-011."
+        },
+        "shift_date": {
+          "type": "string",
+          "description": "The shift date they will miss, as YYYY-MM-DD."
+        },
+        "shift": {
+          "type": "string",
+          "description": "Which shift they will miss: A, B or C.",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why they cannot come, in plain words."
+        },
+        "reported_via": {
+          "type": "string",
+          "description": "How they reported it, for example a phone call or a message."
+        },
+        "language": {
+          "type": "string",
+          "description": "The language they reported it in, if not English."
+        },
+        "original_words": {
+          "type": "string",
+          "description": "Exactly what they said, in their own language, kept as a private note."
+        },
+        "line": {
+          "type": "string",
+          "description": "The line they work on. Leave empty to use their home line."
+        }
       },
-      "required": ["employee_id", "shift_date", "shift", "reason"]
+      "required": [
+        "employee_id",
+        "shift_date",
+        "shift",
+        "reason"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "absence_ticket_id": { "type": "integer", "description": "Freshservice ticket id for the absence" },
-        "roster_row_updated": { "type": "boolean", "description": "Whether the roster row was set to Absent" },
-        "new_risks": { "type": "array", "description": "Shift risks this absence has just created", "items": { "type": "object" } },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "absence_ticket_id": {
+          "type": "integer",
+          "description": "Freshservice ticket id for the absence"
+        },
+        "roster_row_updated": {
+          "type": "boolean",
+          "description": "Whether the roster row was set to Absent"
+        },
+        "new_risks": {
+          "type": "array",
+          "description": "Shift risks this absence has just created",
+          "items": {
+            "type": "object"
+          }
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
       }
     }
   },
-
   "confirm_shift_risks": {
     "display_name": "Confirm shift risks",
     "description": "Record that a named person has seen and accepted the open shift risks for a shift. Call this when the incoming supervisor says they know about the risks. It moves each open risk ticket to Pending and adds a note naming who confirmed it and when. Confirming is not the same as fixing: the ticket stays open until the facts behind it actually change, and you should say so when reporting back.",
@@ -171,52 +387,121 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "line": { "type": "string", "description": "The production line code, for example CBE-L3." },
-        "shift_date": { "type": "string", "description": "The shift date as YYYY-MM-DD." },
-        "shift": { "type": "string", "description": "Which shift: A, B or C.", "enum": ["A", "B", "C"] },
-        "confirmed_by_employee_id": { "type": "string", "description": "Employee ID of the person confirming, for example EMP-006." }
+        "line": {
+          "type": "string",
+          "description": "The production line code, for example CBE-L3."
+        },
+        "shift_date": {
+          "type": "string",
+          "description": "The shift date as YYYY-MM-DD."
+        },
+        "shift": {
+          "type": "string",
+          "description": "Which shift: A, B or C.",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "confirmed_by_employee_id": {
+          "type": "string",
+          "description": "Employee ID of the person confirming, for example EMP-006."
+        }
       },
-      "required": ["line", "shift_date", "shift", "confirmed_by_employee_id"]
+      "required": [
+        "line",
+        "shift_date",
+        "shift",
+        "confirmed_by_employee_id"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "confirmed": { "type": "array", "description": "The risks that moved to Pending", "items": { "type": "object" } },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "confirmed": {
+          "type": "array",
+          "description": "The risks that moved to Pending",
+          "items": {
+            "type": "object"
+          }
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
       }
     }
   },
-
   "assign_backfill": {
     "display_name": "Assign someone to cover a shift",
-    "description": "Put a named person onto a shift to cover a role, usually after find_backfill has said who can do it. Call this once the supervisor has decided who is covering. It marks the replaced person's roster row Backfilled, adds a roster row for the person taking over, then re-scans the line so the user can see which risks the backfill has closed and which remain.",
+    "description": "Put a named person onto a shift to cover a role, usually after find_backfill has said who can do it. Call this once the supervisor has decided who is covering. It marks the replaced person's roster row Replaced, marks any row the cover already has on another line for that shift Reassigned, adds a roster row for the person taking over, then re-scans the line so the user can see which risks the backfill has closed and which remain.",
     "parameters": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "roster_date": { "type": "string", "description": "The shift date being covered, as YYYY-MM-DD." },
-        "shift": { "type": "string", "description": "Which shift: A, B or C.", "enum": ["A", "B", "C"] },
-        "line": { "type": "string", "description": "The production line code, for example CBE-L3." },
-        "role": { "type": "string", "description": "The role the person will cover, for example Changeover setter." },
-        "employee_id": { "type": "string", "description": "Employee ID of the person taking the shift." },
-        "replaces_employee_id": { "type": "string", "description": "Employee ID of the person being replaced, if there is one." }
+        "roster_date": {
+          "type": "string",
+          "description": "The shift date being covered, as YYYY-MM-DD."
+        },
+        "shift": {
+          "type": "string",
+          "description": "Which shift: A, B or C.",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "line": {
+          "type": "string",
+          "description": "The production line code, for example CBE-L3."
+        },
+        "role": {
+          "type": "string",
+          "description": "The role the person will cover, for example Changeover setter."
+        },
+        "employee_id": {
+          "type": "string",
+          "description": "Employee ID of the person taking the shift."
+        },
+        "replaces_employee_id": {
+          "type": "string",
+          "description": "Employee ID of the person being replaced, if there is one."
+        }
       },
-      "required": ["roster_date", "shift", "line", "employee_id"]
+      "required": [
+        "roster_date",
+        "shift",
+        "line",
+        "employee_id"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "assigned": { "type": "object", "description": "Who is now covering and in what role" },
-        "risks_after": { "type": "array", "description": "Shift risks remaining after the backfill", "items": { "type": "object" } },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "assigned": {
+          "type": "object",
+          "description": "Who is now covering and in what role"
+        },
+        "risks_after": {
+          "type": "array",
+          "description": "Shift risks remaining after the backfill",
+          "items": {
+            "type": "object"
+          }
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
       }
     }
   },
-
   "plant_brief": {
     "display_name": "Brief me on the plant",
     "description": "Summarise the whole plant across every line for the last N hours: machine stops and minutes lost, repairs opened and closed, shift risks raised and how long they took to be confirmed, absences, and rosters that broke a labour rule. Call this when somebody asks how the plant is doing, wants a daily or weekly view, or asks what to act on today. The top_three_to_act_on field is the answer to that last question, so lead with it.",
@@ -224,19 +509,110 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "hours": { "type": "integer", "description": "How many hours back to look. Use 24 for today, 168 for the week." }
+        "hours": {
+          "type": "integer",
+          "description": "How many hours back to look. Use 24 for today, 168 for the week."
+        }
       },
-      "required": ["hours"]
+      "required": [
+        "hours"
+      ]
     },
     "response": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "stops": { "type": "object", "description": "Machine stop count and minutes lost" },
-        "shift_risks": { "type": "object", "description": "Risks raised, confirmed, resolved and median minutes to confirm" },
-        "top_three_to_act_on": { "type": "array", "description": "The three things worth doing today", "items": { "type": "string" } },
-        "human_summary": { "type": "string", "description": "One paragraph the agent can read out loud" }
+        "stops": {
+          "type": "object",
+          "description": "Machine stop count and minutes lost"
+        },
+        "shift_risks": {
+          "type": "object",
+          "description": "Risks raised, confirmed, resolved and median minutes to confirm"
+        },
+        "top_three_to_act_on": {
+          "type": "array",
+          "description": "The three things worth doing today",
+          "items": {
+            "type": "string"
+          }
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out loud"
+        }
+      }
+    }
+  },
+  "commit_handover": {
+    "display_name": "Commit the handover",
+    "description": "Save the outgoing supervisor's handover as a Shift Handover ticket, once they have walked every carryover item and said to commit. The ticket lists the carryover items most dangerous first, and links every open shift risk the incoming shift inherits. Committing the same handover again adds a note to the existing ticket instead of creating a duplicate. Returns the handover ticket id and the risks carried.",
+    "parameters": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "string",
+          "description": "The production line code, for example CBE-L3."
+        },
+        "shift_date": {
+          "type": "string",
+          "description": "The date the outgoing shift started, as YYYY-MM-DD."
+        },
+        "outgoing_shift": {
+          "type": "string",
+          "description": "The shift that is handing over: A, B or C.",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "carryover_summary": {
+          "type": "string",
+          "description": "Every item handed over, one per line, most dangerous first, each with its watch condition."
+        },
+        "handed_over_by_employee_id": {
+          "type": "string",
+          "description": "Employee ID of the outgoing supervisor, for example EMP-005. Leave empty to use the supervisor on the roster."
+        }
+      },
+      "required": [
+        "line",
+        "shift_date",
+        "outgoing_shift",
+        "carryover_summary"
+      ]
+    },
+    "response": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "handover_ticket_id": {
+          "type": "integer",
+          "description": "Ticket number of the handover"
+        },
+        "record_id": {
+          "type": "string",
+          "description": "Record ID of the handover, for example HND-L3-0925-BC"
+        },
+        "outcome": {
+          "type": "string",
+          "description": "created or updated"
+        },
+        "open_risks_carried": {
+          "type": "array",
+          "description": "Open shift risks the incoming shift inherits",
+          "items": {
+            "type": "object"
+          }
+        },
+        "human_summary": {
+          "type": "string",
+          "description": "One paragraph the agent can read out"
+        }
       }
     }
   }

@@ -10,6 +10,7 @@ const FOOTER =
   'it stays open until the facts change.';
 
 const INDEX_KEY = 'risk:index';
+const RISK_TAG = 'kind-shift-risk';
 
 function slug(text) {
   return String(text)
@@ -37,13 +38,40 @@ function recordLink(domain, kind, id) {
   return `https://${domain}/a/${path}/${id}`;
 }
 
-async function readIndex() {
+async function readStoredIndex() {
   try {
     const stored = await $db.get(INDEX_KEY);
     return stored && stored.entries ? stored.entries : {};
   } catch {
     return {};
   }
+}
+
+function entryFromTicket(ticket) {
+  const f = ticket.custom_fields || {};
+  return {
+    ticketId: ticket.id,
+    fingerprint: null,
+    line: f.line,
+    shift: f.shift,
+    shiftDate: String(f.shift_date || '').slice(0, 10),
+    ruleName: ticket.sub_category,
+    resolved: ticket.status === fs.STATUS.RESOLVED || ticket.status === fs.STATUS.CLOSED
+  };
+}
+
+// $db is per installation, so a reinstall or a local test run starts with an empty
+// index. The tickets themselves carry the key in record_id, so they fill any gap
+// and a scan never raises a second ticket for a risk that already has one.
+async function readIndex() {
+  const stored = await readStoredIndex();
+  const tickets = await fs.filterTickets(`tag:'${RISK_TAG}'`);
+  const index = {};
+  tickets.forEach((t) => {
+    const key = t.custom_fields && t.custom_fields.record_id;
+    if (key && !index[key]) index[key] = entryFromTicket(t);
+  });
+  return Object.assign(index, stored);
 }
 
 async function writeIndex(entries) {
@@ -92,7 +120,7 @@ function buildDescription(domain, risk) {
 function buildTags(risk) {
   return [
     'kestrel',
-    'kind-shift-risk',
+    RISK_TAG,
     `risk-${slug(risk.ruleName)}`,
     `line-${slug(risk.line)}`,
     `shift-${String(risk.shift).toLowerCase()}`,
@@ -174,6 +202,14 @@ async function refreshRisk(domain, risk, entry) {
     entry.resolved = false;
     entry.fingerprint = fingerprint;
     return { ticketId: entry.ticketId, outcome: 'reopened', status: 'Open' };
+  }
+
+  // Rebuilt from the ticket, so there is no fingerprint to compare: refresh the
+  // description quietly instead of claiming a fact changed.
+  if (entry.fingerprint === null) {
+    await fs.updateTicket(entry.ticketId, { description: buildDescription(domain, risk) });
+    entry.fingerprint = fingerprint;
+    return { ticketId: entry.ticketId, outcome: 'unchanged', status: statusWord(liveStatus) };
   }
 
   if (entry.fingerprint !== fingerprint) {
@@ -296,7 +332,7 @@ async function openRisksForShift(scope) {
     .map((e) => ({ key: e.key, ticket_id: e.ticketId, type: e.ruleName }));
 }
 
-module.exports = {
+exports = {
   CATEGORY,
   FOOTER,
   slug,

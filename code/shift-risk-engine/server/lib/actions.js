@@ -4,7 +4,7 @@ const fs = require('./freshservice');
 const plant = require('./plant');
 const shifts = require('./shifts');
 const ctxlib = require('./context');
-const rules = require('./rules');
+const rules = require('./rules/index');
 const riskTicket = require('./risk-ticket');
 const availability = require('./availability');
 const u = require('./util');
@@ -98,6 +98,7 @@ async function getShiftPicture(args) {
 
   const quiet =
     stops.length === 0 && openRepairs.length === 0 && plannedWork.length === 0 && openRisks.length === 0;
+  const stopCount = stops.reduce((sum, g) => sum + g.count, 0);
 
   return {
     line,
@@ -115,8 +116,9 @@ async function getShiftPicture(args) {
     quiet_shift_claim_valid: quiet,
     human_summary:
       `${line}, Shift ${letter} on ${shifts.shiftDateLabel(date)}: ` +
-      `${plural(stops.length, 'machine stop', 'machine stops')}, ` +
-      `${plural(openRepairs.length, 'open repair', 'open repairs')}, ` +
+      `${plural(stopCount, 'machine stop', 'machine stops')}` +
+      (stops.length ? ` (${stops.map((g) => `${g.machine}: ${g.count} this shift, ${g.times_in_14_days} in 14 days`).join('; ')})` : '') +
+      `, ${plural(openRepairs.length, 'open repair', 'open repairs')}, ` +
       `${plural(qualityHolds.length, 'quality hold', 'quality holds')}, ` +
       `${plural(absences.length, 'absence', 'absences')}, ` +
       `${plural(plannedWork.length, 'planned job', 'planned jobs')} in the next shift, and ` +
@@ -320,6 +322,29 @@ async function recordAbsence(args) {
   const line = u.or(person && person.homeLine, args.line);
   const recordId = `ABS-${employee_id}-${date.slice(5, 7)}${date.slice(8, 10)}-${letter}`;
 
+  const existing = (await fs.filterTickets(`record_id:'${recordId}'`)).find(
+    (t) => t.status === fs.STATUS.OPEN || t.status === fs.STATUS.PENDING
+  );
+  if (existing) {
+    const scanAgain = await rescan(iparams, line, date, letter);
+    return {
+      absence_ticket_id: existing.id,
+      record_id: recordId,
+      employee_id,
+      name,
+      line,
+      shift: letter,
+      shift_date: date,
+      already_recorded: true,
+      roster_row_updated: false,
+      new_risks: [],
+      all_risks: scanAgain.risks,
+      human_summary:
+        `${name} (${employee_id}) is already recorded as absent for Shift ${letter} on ${shifts.shiftDateLabel(date)} ` +
+        `as ticket ${existing.id}. Nothing new was created. ${scanAgain.human_summary}`
+    };
+  }
+
   const created = await fs.createTicket(
     absencePayload({
       name, employeeId: employee_id, line, letter, date, recordId, person,
@@ -389,9 +414,43 @@ async function markReplaced(ids, roster, replacesEmployeeId, date, letter) {
   if (!replacesEmployeeId) return null;
   const row = findRosterRow(roster, replacesEmployeeId, date, letter);
   if (row && row.bo_display_id) {
-    await fs.updateObjectRecord(ids.roster, row.bo_display_id, { status: 'Backfilled' });
+    // 'Replaced', not 'Backfilled': the replaced worker is not on the floor, so their row
+    // must not count toward hours, skills or staffing. The new row carries the cover.
+    await fs.updateObjectRecord(ids.roster, row.bo_display_id, { status: 'Replaced' });
   }
   return row || null;
+}
+
+// A worker can stand in one place per shift. When the cover is already rostered on
+// another line for the same shift, that row becomes 'Reassigned' so the worker is not
+// counted twice (hours, staffing, the 48-hour rule). 'Reassigned' is not a worked status
+// and is deliberately not an absence, so the new row still counts as present.
+async function releaseOtherRows(ids, roster, employeeId, date, letter, line) {
+  const others = roster.filter(
+    (r) =>
+      r.employee_id === employeeId &&
+      shifts.parseShiftDate(r.date) === date &&
+      shifts.normaliseShift(r.shift) === letter &&
+      r.line !== line &&
+      plant.WORKED_STATUSES.indexOf(r.status) !== -1
+  );
+  for (const row of others) {
+    if (row.bo_display_id) {
+      await fs.updateObjectRecord(ids.roster, row.bo_display_id, { status: 'Reassigned' });
+    }
+  }
+  return others;
+}
+
+function existingRowOnLine(roster, employeeId, date, letter, line) {
+  return roster.find(
+    (r) =>
+      r.employee_id === employeeId &&
+      shifts.parseShiftDate(r.date) === date &&
+      shifts.normaliseShift(r.shift) === letter &&
+      r.line === line &&
+      plant.WORKED_STATUSES.indexOf(r.status) !== -1
+  ) || null;
 }
 
 function backfillRow(parts) {
@@ -422,24 +481,32 @@ async function assignBackfill(args) {
   const name = u.nameOf(person, `the worker with ID ${employee_id}`);
 
   const replacedRow = await markReplaced(ids, roster, replaces_employee_id, date, letter);
+  const released = await releaseOtherRows(ids, roster, employee_id, date, letter, line);
   const newRow = backfillRow({ date, letter, line, employeeId: employee_id, name, role, replacedRow });
-  const createdRow = await fs.createObjectRecord(ids.roster, newRow);
+  const already = existingRowOnLine(roster, employee_id, date, letter, line);
+  const createdRow = already ? null : await fs.createObjectRecord(ids.roster, newRow);
   const scan = await rescan(iparams, line, date, letter);
   const replacedNote = replacedRow
-    ? `, replacing ${replacedRow.worker} (${replaces_employee_id}), whose row is marked Backfilled. `
+    ? `, replacing ${replacedRow.worker} (${replaces_employee_id}), whose row is marked Replaced. `
     : '. ';
+  const releasedNote = released.length
+    ? `${name} was rostered on ${released.map((r) => r.line).join(', ')} for this shift; that row is marked Reassigned, ` +
+      `so ${released.map((r) => r.line).join(', ')} is now one ${released[0].role || 'worker'} short on Shift ${letter}. ` +
+      'Run a readiness check there before the shift starts. '
+    : '';
 
   return {
     line,
     roster_date: date,
     shift: letter,
     assigned: { employee_id, name, role: newRow.role },
-    replaced: replacedRow ? { employee_id: replaces_employee_id, marked: 'Backfilled' } : null,
+    replaced: replacedRow ? { employee_id: replaces_employee_id, marked: 'Replaced' } : null,
     roster_record_created: Boolean(createdRow),
+    reassigned_from: released.map((r) => ({ line: r.line, role: r.role, marked: 'Reassigned' })),
     risks_after: scan.risks,
     human_summary:
       `${name} (${employee_id}) is now rostered as ${newRow.role} on ${line} for Shift ${letter}, ` +
-      `${shifts.shiftDateLabel(date)}${replacedNote}${scan.human_summary}`
+      `${shifts.shiftDateLabel(date)}${replacedNote}${releasedNote}${scan.human_summary}`
   };
 }
 
@@ -449,11 +516,18 @@ function countBy(list, predicate) {
 
 async function plantBrief(args) {
   const hours = plant.toNumber(args.hours, 24);
-  const sinceMs = Date.now() - hours * 60 * 60 * 1000;
-  const since = new Date(sinceMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  // A plant thinks in shift dates, not in when a ticket row was written: history loaded
+  // yesterday is still history. The window is every shift date from (today - days) in IST.
+  const istToday = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const days = Math.max(1, Math.ceil(hours / 24));
+  const sinceDate = shifts.addDays(istToday, -days);
+  const since = `${sinceDate}T00:00:00+05:30`;
 
-  const tickets = await fs.filterTickets(`created_at:>'${since.slice(0, 10)}'`);
-  const recent = tickets.filter((t) => Date.parse(t.created_at) >= sinceMs);
+  const tickets = await fs.filterTickets(`created_at:>'${shifts.addDays(sinceDate, -60)}'`);
+  const recent = tickets.filter((t) => {
+    const d = String(ctxlib.cf(t).shift_date || '').slice(0, 10);
+    return d ? d >= sinceDate && d <= istToday : Date.parse(t.created_at) >= Date.parse(since);
+  });
 
   const stops = ctxlib.categorised(recent, 'Production', 'Machine stop');
   const minutesLost = stops.reduce((sum, t) => sum + plant.toNumber(ctxlib.cf(t).minutes_lost, 0), 0);
@@ -487,7 +561,7 @@ async function plantBrief(args) {
 
   return {
     hours,
-    since_utc: since,
+    since_shift_date: sinceDate,
     stops: { count: stops.length, minutes_lost: minutesLost },
     repairs: { opened: repairsOpened.length, closed: repairsClosed },
     shift_risks: {
@@ -508,7 +582,98 @@ async function plantBrief(args) {
   };
 }
 
-module.exports = {
+// Commit handover: the outgoing supervisor's carryover list becomes a Shift Handover
+// ticket, linked to every shift risk the incoming shift inherits. Re-committing the
+// same boundary adds a note to the existing handover ticket instead of a duplicate.
+function handoverDescription(parts) {
+  const { summary, byName, byId, letter, next, openRisks, domain } = parts;
+  const lines = String(summary || '').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const items = lines.length
+    ? `<ol>${lines.map((l) => `<li>${riskTicket.escapeHtml(l)}</li>`).join('')}</ol>`
+    : '<p>No carryover items were given.</p>';
+  const risks = openRisks.length
+    ? `<ul>${openRisks
+        .map((r) => `<li><a href="${riskTicket.recordLink(domain, 'ticket', r.ticket_id)}">Ticket ${r.ticket_id}</a> - ${riskTicket.escapeHtml(r.type)}</li>`)
+        .join('')}</ul>`
+    : '<p>No open shift risks for the incoming shift.</p>';
+  return [
+    `<p><strong>Handed over by</strong> ${riskTicket.escapeHtml(byName)} (${riskTicket.escapeHtml(byId || 'ID not given')}), Shift ${letter} to Shift ${next.shift}.</p>`,
+    `<p><strong>Carryover items, most dangerous first</strong></p>`,
+    items,
+    `<p><strong>Shift risks the incoming shift inherits</strong> (each must be confirmed by the incoming supervisor; confirming is not fixing)</p>`,
+    risks,
+    `<p>Committed through the Kestrel Handover Agent at ${riskTicket.escapeHtml(shifts.nowIstText())}.</p>`
+  ].join('\n');
+}
+
+async function commitHandover(args) {
+  const iparams = iparamsOf(args);
+  const { line, shift_date, outgoing_shift, carryover_summary, handed_over_by_employee_id } = args;
+  const date = shifts.parseShiftDate(shift_date);
+  const letter = shifts.normaliseShift(outgoing_shift);
+  const next = shifts.nextShift(date, letter);
+
+  const [people, roster] = await Promise.all([plant.loadPeople(), plant.loadRoster()]);
+  let person = people.find((p) => p.employeeId === handed_over_by_employee_id) || null;
+  if (!person) person = ctxlib.supervisorFor(roster, people, line, date, letter);
+  const byName = u.nameOf(person, 'the outgoing supervisor');
+  const byId = u.or(handed_over_by_employee_id, u.employeeIdOf(person));
+
+  const openRisks = await riskTicket.openRisksForShift({ line, shift: next.shift, shiftDate: next.shiftDate });
+  const recordId = `HND-${riskTicket.lineLabel(line)}-${date.slice(5, 7)}${date.slice(8, 10)}-${letter}${next.shift}`;
+  const description = handoverDescription({
+    summary: carryover_summary, byName, byId, letter, next, openRisks, domain: iparams.freshservice_domain
+  });
+
+  const existing = (await fs.filterTickets(`record_id:'${recordId}'`)).find(
+    (t) => t.status === fs.STATUS.OPEN || t.status === fs.STATUS.PENDING
+  );
+  let ticketId;
+  let outcome;
+  if (existing) {
+    await fs.addTicketNote(existing.id, `<p><strong>Handover updated.</strong></p>\n${description}`, false);
+    ticketId = existing.id;
+    outcome = 'updated';
+  } else {
+    const created = await fs.createTicket({
+      subject: `[${riskTicket.lineLabel(line)} | ${shifts.shiftDateLabel(date)} | Shift ${letter} to ${next.shift}] Shift handover`,
+      description,
+      email: u.emailOf(person),
+      priority: openRisks.length ? 3 : 2,
+      status: fs.STATUS.OPEN,
+      type: 'Incident',
+      category: 'Shift Handover',
+      sub_category: 'Handover',
+      tags: ['kestrel', 'kind-handover', `line-${riskTicket.slug(line)}`, `shift-${letter.toLowerCase()}`, `date-${date}`, 'era-tonight', 'story-main'],
+      custom_fields: {
+        record_id: recordId,
+        line,
+        shift: letter,
+        shift_date: date,
+        owner_employee_id: byId,
+        reported_by_employee_id: byId
+      }
+    });
+    if (!created || !created.id) throw new Error('Freshservice did not return a ticket id for the handover');
+    ticketId = created.id;
+    outcome = 'created';
+  }
+
+  return {
+    handover_ticket_id: ticketId,
+    record_id: recordId,
+    outcome,
+    line,
+    from_shift: letter,
+    to_shift: next.shift,
+    open_risks_carried: openRisks,
+    human_summary:
+      `Handover ${recordId} ${outcome} as ticket ${ticketId}, Shift ${letter} to Shift ${next.shift} on ${shifts.shiftDateLabel(date)}. ` +
+      `${plural(openRisks.length, 'shift risk is', 'shift risks are')} carried to the incoming shift and must be confirmed by the incoming supervisor.`
+  };
+}
+
+exports = {
   scanShiftRisks,
   getShiftPicture,
   checkShiftReadiness,
@@ -516,5 +681,6 @@ module.exports = {
   recordAbsence,
   confirmShiftRisks,
   assignBackfill,
-  plantBrief
+  plantBrief,
+  commitHandover
 };

@@ -100,7 +100,19 @@ async function invalidateStatic() {
 // read live rather than cached.
 async function loadRoster() {
   const ids = await objectIds();
-  return fs.listObjectRecords(ids.roster);
+  // The plain list returns only the 100 most recently updated rows, so a roster past
+  // 100 rows silently loses its oldest shifts (and with them the 48-hour count).
+  // One query per shift letter keeps every read under the cap.
+  const parts = await Promise.all(
+    ['A', 'B', 'C'].map((letter) => fs.queryObjectRecords(ids.roster, `shift : '${letter}'`))
+  );
+  const seen = {};
+  return [].concat(...parts).filter((r) => {
+    const key = r.bo_display_id;
+    if (seen[key]) return false;
+    seen[key] = true;
+    return true;
+  });
 }
 
 async function loadPeople() {
@@ -191,7 +203,7 @@ function rosterRowsFor(roster, line, shiftDate, shift) {
   );
 }
 
-module.exports = {
+exports = {
   OBJECT_TITLES,
   WORKED_STATUSES,
   objectIds,

@@ -132,4 +132,4 @@ function detect(ctx) {
   return risks;
 }
 
-module.exports = { RULE_NAME, PRIORITY, detect };
+exports = { RULE_NAME, PRIORITY, detect };

@@ -29,9 +29,13 @@ One ticket per risk. `sub_category` is the full rule name.
 
 Confirming is not resolving. A confirmed risk stays open until something actually changes.
 
-Each risk has a stable key built from its type and the record ids behind it, stored in the app's
-data storage. Re-running a scan updates the existing ticket and never creates a duplicate. When a
-risk's facts disappear, its ticket is resolved with a note saying why.
+Each risk has a stable key built from its type and the record ids behind it. The key is written to
+the ticket's Record ID and cached in the app's data storage; the tickets are the source of truth, so
+a reinstall or an empty cache still finds them. Re-running a scan updates the existing ticket and
+never creates a duplicate. When a risk's facts disappear, its ticket is resolved with a note saying why.
+
+The instance runs a priority matrix, so every ticket the engine creates also sets urgency and impact;
+without them Freshservice recomputes priority as Low.
 
 ## Actions
 
@@ -43,8 +47,9 @@ risk's facts disappear, its ticket is resolved with a note saying why.
 | `find_backfill` | `line`, `shift_date`, `shift`, `skill_code`, `minimum_level` | Ranks every certified worker and gives a plain reason for each |
 | `record_absence` | `employee_id`, `shift_date`, `shift`, `reason`, `reported_via`, `language`, `original_words` | Creates the absence ticket, keeps the original words as a private note, sets the roster row to Absent, re-scans |
 | `confirm_shift_risks` | `line`, `shift_date`, `shift`, `confirmed_by_employee_id` | Moves every open risk for that shift to Pending with a note naming who confirmed it |
-| `assign_backfill` | `roster_date`, `shift`, `line`, `role`, `employee_id`, `replaces_employee_id` | Marks the replaced row Backfilled, adds the new row, re-scans |
+| `assign_backfill` | `roster_date`, `shift`, `line`, `role`, `employee_id`, `replaces_employee_id` | Marks the replaced worker's row Replaced, marks the cover's row on any other line for that shift Reassigned (so nobody is booked twice), adds the new row, re-scans |
 | `plant_brief` | `hours` | Whole-plant counts for the last N hours plus the top 3 things to act on |
+| `commit_handover` | `line`, `shift_date`, `outgoing_shift`, `carryover_summary` | Writes the handover record as a Shift Handover ticket, listing every open shift risk it carries over |
 
 Every action returns a `human_summary` the agent can read out loud.
 
@@ -75,8 +80,8 @@ Three installation parameters: `freshservice_domain` (for example
 
 `fdk pack` enforces 80% unit-test coverage. This app ships no unit tests by choice and is published
 as a Custom app, which does not go through Marketplace review, so `--skip-coverage` is the intended
-path. The two `scripts.fdk-unit-test` platform errors `fdk validate` reports are the accepted
-consequence; validate still exits 0.
+path. `package.json`, `vitest.config.js` and `tests/` are the scaffold FDK 10.1.9 generates; with
+them `fdk validate` reports zero errors.
 
 Publish as a **Custom app** in the Developer Portal, make it available to AI Agent Studio, and
 install it on the target account with the three iparams filled in.

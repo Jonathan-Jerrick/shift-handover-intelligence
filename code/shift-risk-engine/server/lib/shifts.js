@@ -135,7 +135,7 @@ function nowIstText() {
   return toIstText(new Date());
 }
 
-module.exports = {
+exports = {
   SHIFTS,
   ORDER,
   DAY_MS,

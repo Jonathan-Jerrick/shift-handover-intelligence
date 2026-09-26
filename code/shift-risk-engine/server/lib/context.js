@@ -79,7 +79,9 @@ async function buildScanContext(args, line, shiftDate, fromShift) {
     plant.loadStatic(),
     plant.loadRoster(),
     plant.loadPeople(),
-    fs.filterTickets(`line:'${line}' AND (status:2 OR status:3)`),
+    // Every status: closed stops and approved leave still matter for the shift picture
+    // and for repeat counts. The rules only ever read ctx.tickets, which stays open-only.
+    fs.filterTickets(`line:'${line}'`),
     fs.listChanges()
   ]);
 
@@ -114,7 +116,7 @@ async function buildScanContext(args, line, shiftDate, fromShift) {
   };
 }
 
-module.exports = {
+exports = {
   ROLES,
   OPEN_STATES,
   isOpen,

@@ -9,9 +9,15 @@ const TRIGGER_CATEGORIES = {
   Quality: ['Quality hold']
 };
 
+function fieldErrors(value) {
+  if (!Array.isArray(value.errors)) return '';
+  const parts = value.errors.map((e) => `${e.field || 'request'}: ${e.message || e.code || 'invalid'}`);
+  return parts.length ? ` (${parts.join('; ')})` : '';
+}
+
 function messageFromObject(value) {
   if (typeof value.message === 'string') return value.message;
-  if (typeof value.description === 'string') return value.description;
+  if (typeof value.description === 'string') return value.description + fieldErrors(value);
   return String(value);
 }
 
@@ -110,6 +116,7 @@ exports = {
   confirm_shift_risks: function (args) { return run('confirm_shift_risks', actions.confirmShiftRisks, args); },
   assign_backfill: function (args) { return run('assign_backfill', actions.assignBackfill, args); },
   plant_brief: function (args) { return run('plant_brief', actions.plantBrief, args); },
+  commit_handover: function (args) { return run('commit_handover', actions.commitHandover, args); },
 
   onTicketCreateHandler: function (args) { return handleTicketEvent(args, 'onTicketCreate'); },
   onTicketUpdateHandler: function (args) { return handleTicketEvent(args, 'onTicketUpdate'); }

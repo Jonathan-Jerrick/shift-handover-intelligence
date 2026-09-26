@@ -142,4 +142,4 @@ function buildRisk(ctx, row, breach, hr) {
   };
 }
 
-module.exports = { RULE_NAME, PRIORITY, detect };
+exports = { RULE_NAME, PRIORITY, detect };

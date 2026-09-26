@@ -1,245 +1,248 @@
 # Shift Handover Intelligence
 
-An AI agent that interrogates the outgoing shift instead of transcribing it.
+Four Freddy AI agents and a rules engine on Freshservice that find every shift risk at a factory shift change, give each one an owner, and get it confirmed before the next shift starts.
 
-Built on Freshservice AI Agent Studio for The Great Agent Hackathon, TGPF 2026, Track 1.
+Built solo by Jonathan Jerrick B (NIT Trichy) in the 24-hour round of The Great Agent Hackathon, TGPF 2026, Track 1.
 
-## Stage 1 submission
+## What it is
 
-| | |
-|---|---|
-| Demo video | https://youtu.be/rbx7h7k8etI |
-| Figma board | https://www.figma.com/board/QjMAKwG4LFECuf3meS0f9J/Shift-Handover-Intelligence--agent-architecture |
-| Written submission | [PDF](Shift%20Handover%20Intelligence%20Submission.pdf) · [Word](Shift%20Handover%20Intelligence%20Submission.docx) |
-| Code | this repository |
+Shift Handover Intelligence is a set of four agents in Freshservice AI Agent Studio (Handover, Coverage, Insights and Roster) backed by the **Kestrel Shift Risk Engine**, a Freshworks FDK app. Supervisors talk to the agents in the Freshservice support portal. The engine does the reasoning the agents must not guess at: it reads the plant's tickets, planned changes, roster and skills, applies six rules, and writes each shift risk to Freshservice as its own ticket.
 
-The Figma board holds three diagrams: the agent architecture, why nobody sees the collision, and the conversation as recorded on the live instance.
-
----
-
-## The problem
-
-Shift change takes up less than 5% of operational staff time and accounts for **40% of plant incidents**. In the process industry, roughly every second incident traces back to a communication failure at handover.
-
-Three of the worst industrial inquiries on record say the same thing.
-
-| Incident | Finding |
-|---|---|
-| **Piper Alpha**, 1988, 167 dead | The Cullen inquiry found that a removed pressure safety valve and the blind flange fitted in its place were never communicated between shifts. No written handover procedure existed. What got recorded was left to each operator's discretion. |
-| **Texas City Refinery**, 2005 | Investigators described a total failure of shift handover management: no procedure in use, the lead operator absent, logbooks missing required detail. |
-| **Buncefield** | No effective handover arrangements. Supervisors were confused about which tank was being filled. |
-
-80% of facilities still run unstructured logbooks. Three shifts a day, 365 days a year, works out at 1,095 handovers per line per year, almost all of them verbal or free text, at the moment the plant is statistically most dangerous.
-
-## Why forty years of software hasn't fixed it
-
-Every product in this space treats handover as a documentation problem and ships a better logbook: structured fields, mandatory sections, mobile capture, e-signatures. None of it works, because handover is a problem of selective attention rather than of record keeping.
-
-The outgoing supervisor writes down what is salient to them, and can't know what will turn out to matter to the person arriving. A free text logbook makes that worse rather than better, because it's infinitely permissive. It will accept "quiet shift, nothing to report" from someone who left a safety valve out.
-
-You can't fix selective attention by improving the form. You fix it by putting something in the room that has already read the record and isn't relying on recall.
-
-An agent inverts the relationship. Because it can see the shift's actual record, every ticket raised, every change scheduled for the incoming window, every problem still open, it can interrogate the outgoing supervisor rather than transcribe them.
-
-> "You logged two stoppages on CBE-L3 this shift, both fault 4021. Same root cause or separate events? I'm asking because Shift C has a tooling changeover on that line at 02:00, and a changeover power-cycles the interlock chain."
-
-No logbook can ask that question.
-
-## What it finds
-
-A **collision**: an unresolved carryover sharing a line or a circuit with scheduled activity in the incoming window.
-
-Neither supervisor has any reason to spot one. The outgoing supervisor is thinking about what happened, the incoming one about what is planned, and nobody is thinking about the overlap.
+A shift risk is two facts that are fine alone and dangerous together. On the demo plant's Line 3 tonight:
 
 ```
-16:20  CBE-L3 stops.  Fault 4021, gate interlock.  12 min lost.       Operator A
-19:45  CBE-L3 stops.  Fault 4021 again.  18 min lost.                 Operator B, separate ticket
-20:10  Maintenance opens the gate housing to inspect switch S2-B.     Maintenance
-       Shift ends.  Job still open.
-02:00  Scheduled: CBE-L3 tooling changeover.                          Planning
-       Cycles control power.  Re-initialises the interlock chain.
+20:10    Maintenance   Station 4 safety door sensor repair left half done, panel open
+02:00    Planning      Line 3 changeover that switches the same safety circuit off and on
+Tonight  HR            The only certified changeover setter on nights calls in sick
 ```
 
-Three records, three different people, three different systems, each of them individually unremarkable. The agent is the only participant in the handover that sees all three at once.
+Each record sits in a different place and looks routine. Together, a worker stands at an open safety door while the power cycles, and nobody on shift is qualified to run the changeover.
 
-Verbatim, from the live instance:
+## What it does (business objective)
 
-> Collision to flag: CBE-L3 has an open Category 1 maintenance job on gate 2 interlock, and a planned tooling changeover on CBE-L3 in Shift C at 02:00 where control power will be cycled and the entire gate interlock chain re-initialised.
+A production line changes hands three times a day, 1,095 times a year, and each handover is a ten-minute conversation run from memory. Around 40% of plant incidents start at shift change. The objective is to make every shift start with the few things that can hurt tonight found, owned and confirmed by name, inside the Freshservice the plant already runs.
 
-## Carryover risk model
+| Agent | Who uses it | What it does |
+| --- | --- | --- |
+| Handover Agent | Outgoing and incoming shift supervisors | Opens on the most dangerous open item, refuses a false "quiet shift", asks for a watch condition on each item, commits the handover as a ticket, briefs the incoming supervisor in risk order and records who confirmed each risk |
+| Coverage Agent | Shift supervisors | Records an absence, checks the next shift against station skill requirements, ranks replacements by skill, rest hours, weekly hours and consent, and assigns the person the supervisor picks |
+| Insights Agent | Plant head, safety, HR | Morning brief (stops, minutes lost, risks raised and confirmed, absences, labour-rule breaks, top three actions) and questions answered from the records |
+| Roster Agent | Production planner, HR and time office | Checks a roster against the plant's labour rules and says what a leave request leaves short |
 
-Held in the Freshservice knowledge base, so the agent's judgement comes from the plant's own rules rather than from improvisation.
+Every risk ticket carries an owner, a priority and a 15-minute response SLA. A risk moves from **Open** (raised) to **Pending** (confirmed by the incoming supervisor) to **Resolved** (the facts no longer hold). The engine resolves a risk when its facts go away and reopens it when they come back. The ticket list is the audit trail.
 
-| Category | Meaning | Acknowledgement required |
-|---|---|---|
-| 1 | Maintenance in progress across the shift boundary | Yes |
-| 2 | Recurring or unresolved fault | Yes |
-| 3 | Scheduled activity in the incoming window | No |
-| 4 | Informational: consumables, calibration, housekeeping | No |
+## What it doesn't do (out of scope)
 
-A Category 1 or 2 item sharing a line with a Category 3 item is a collision, and goes to the top of the briefing regardless of anything else.
+- It does not fix anything or make the call. The agents never clear a line, sign off a repair, approve leave or publish a roster. The Maintenance Lead, the supervisor and HR decide.
+- It does not assign cover on its own. It ranks candidates; the supervisor picks one, and the worker can still say no.
+- It does not connect to SAP PM, MES, time-and-attendance or HR systems. It reads facts that already live in Freshservice as tickets, changes, requesters and custom objects.
+- It does not take phone calls. Absences reach it through the portal or as tickets. A voice channel for phoned-in absences was designed and left out of this build.
+- It does not act on changes edited in the Freshservice UI straight away. Platform 3.0 has no serverless event for changes, so the next scan picks them up.
+- It runs on one demo plant, Kestrel Components, with its own seeded data.
 
----
+## Product integrations
 
-## Architecture
+Everything runs on Freshworks. No outside AI or data service is involved.
+
+- **Freshservice AI Agent Studio (Freddy AI)** - hosts the four agents and their 13 workflows (collect info, API action and custom response blocks), and routes each supervisor message to the right workflow.
+- **Freshservice support portal** - the channel supervisors use. The Handover Agent is deployed there as the front door, with the other agents' workflows shared into it.
+- **Freshservice knowledge base** - the "Kestrel Plant Operations" solution articles ground all four agents in the plant's rules.
+- **Freshworks FDK (App SDK, platform 3.0, Node 24)** - runs the Kestrel Shift Risk Engine as a serverless app: 9 AI actions the agents call, `onTicketCreate` and `onTicketUpdate` events that re-scan a line when an absence, leave, repair or quality hold is logged, request templates for the Freshservice API, and app data storage for the risk index.
+- **Freshworks Developer Portal** - publishes each engine build as a custom app version available to AI Agent Studio.
+- **Freshworks app gallery (Marketplace, custom apps)** - installs and updates the engine on the Freshservice account with its settings (domain, API key, workspace).
+- **Freshservice REST API v2** - the engine reads tickets, changes, requesters and custom-object records and writes risk tickets, handover tickets, notes and roster updates through it. The plant seeder loads the demo plant through the same API.
+- **Freshservice tickets, changes, requesters and custom objects** - the plant's records: stops, repairs, absences, leave and quality holds as tickets; planned work as changes; people and consents as requesters; roster, worker skills, work rules, station requirements, equipment and shift calendar as custom objects.
+- **Freshservice SLA policies** - the "Shift Risk - plant floor" policy gives every risk ticket a 15-minute response target around the clock.
+
+## System interaction diagram
 
 ```mermaid
-flowchart TD
-    OUT["Outgoing supervisor"] --> WF1
-    IN["Incoming supervisor"] --> WF4
-
-    subgraph AGENT["Shift Handover Agent"]
-        WF1["WF1 Start Handover"]
-        WF2["WF2 Interrogate Carryovers"]
-        WF3["WF3 Commit Handover"]
-        WF4["WF4 Brief Me"]
-        WF1 --> WF2 --> WF3
+flowchart TB
+    subgraph People["Plant people"]
+        OUT["Outgoing supervisor"]
+        INC["Incoming supervisor"]
+        MGR["Plant head, HR, planner"]
     end
 
-    subgraph DATA["Freshservice"]
-        T["Tickets"]
-        C["Changes"]
-        P["Problems"]
-        K["Solution articles"]
+    subgraph FS["Freshservice"]
+        PORTAL["Support portal<br/>Ask Kestrel Handover Agent"]
+        subgraph STUDIO["AI Agent Studio, Freddy AI"]
+            HA["Handover Agent<br/>front door, H1 to H5"]
+            CA["Coverage Agent<br/>C0 to C3"]
+            IA["Insights Agent<br/>I1, I2"]
+            RA["Roster Agent<br/>R1, R2"]
+        end
+        KB["Knowledge base<br/>Kestrel Plant Operations"]
+        subgraph REC["Freshservice records"]
+            TK["Tickets<br/>stops, repairs, absences, leave, holds"]
+            CH["Changes<br/>planned work"]
+            CO["Custom objects<br/>roster, skills, rules, stations"]
+            RQ["Requesters<br/>people, consents"]
+        end
+        RISK["Shift Risk tickets<br/>owner, priority, SLA"]
+        HND["Shift Handover tickets"]
+        SLA["SLA policy<br/>Shift Risk - plant floor"]
     end
 
-    WF1 -.-> T & C & P
-    WF2 -.-> C
-    WF4 -.-> T & C
-    AGENT -.grounding.-> K
+    subgraph ENGINE["Kestrel Shift Risk Engine, FDK serverless app"]
+        ACT["9 AI actions"]
+        RULES["6 shift-risk rules"]
+        EVT["Ticket events"]
+        DB["App data storage<br/>risk index"]
+    end
 
-    WF3 --> H["HANDOVER ticket"]
-    H --> WF4
-    WF4 --> ACK["Acknowledgement"]
+    subgraph REL["Freshworks release path"]
+        CLI["FDK CLI<br/>validate, pack"] --> DEV["Developer Portal<br/>custom app version"] --> GAL["App gallery<br/>install, settings"]
+    end
+
+    People --> PORTAL --> HA
+    HA -. "shared workflows" .-> CA & IA & RA
+    KB -. "grounding" .-> HA
+    STUDIO -->|"API action calls"| ACT
+    ACT <-->|"REST API v2"| REC
+    ACT --> RULES
+    RULES <--> DB
+    RULES -->|"raise, update, resolve"| RISK
+    ACT -->|"commit handover"| HND
+    SLA --> RISK
+    TK -->|"absence, leave, repair or hold logged"| EVT --> RULES
+    GAL -->|"installs"| ENGINE
 ```
 
-| | Workflow | Role |
-|---|---|---|
-| WF1 | Start Handover | reads the shift record, opens with what it found, asks the highest-priority question |
-| WF2 | Interrogate Carryovers | classifies against policy, detects and explains the collision |
-| WF3 | Commit Handover | writes the handover record to Freshservice |
-| WF4 | Brief Me | briefing in risk order, asks for acknowledgement |
+What happens when a certified setter calls in sick:
 
-### One agent, not several
+```mermaid
+sequenceDiagram
+    actor Sup as Night supervisor
+    participant Portal as Freshservice support portal
+    participant Agent as Coverage Agent (AI Agent Studio)
+    participant Engine as Shift Risk Engine (FDK app)
+    participant FS as Freshservice records
 
-Track 1 names multi-agent orchestration, and the honest answer is that Agent Studio has no agent-to-agent handoff. Its handoff node targets human agents only.
+    Sup->>Portal: Ravi Kumar called in sick for Line 3 night shift
+    Portal->>Agent: routes to "Report an absence"
+    Agent->>Sup: reads the details back, asks to confirm
+    Sup->>Agent: Yes
+    Agent->>Engine: record_absence
+    Engine->>FS: create absence ticket, mark roster row Absent
+    Engine->>FS: re-scan Line 3: tickets, changes, roster, skills
+    Engine->>FS: reopen "Missing skill for planned work" risk ticket
+    Engine-->>Agent: absence ticket id and the risk that came back
+    Agent->>Sup: absence recorded, nobody left can run the 02:00 changeover
+    Sup->>Agent: Find cover for Station 4 tonight
+    Agent->>Engine: find_backfill
+    Engine-->>Agent: candidates ranked by skill, rest, hours and consent
+    Agent->>Sup: Kavitha can cover, Prakash ruled out on rest
+```
 
-That constraint matches the evidence. Production surveys of multi-agent systems in 2026 report that the free-form patterns fail hard. Dynamic handoff produces infinite loops and compounding context loss. Multi-agent debate produces sycophancy cascading, where agents reinforce one another into confidently wrong answers. Orchestrator-worker survives because delegation stays constrained.
+## The six rules
 
-So this is orchestrator-worker: one agent, four workflows with disjoint intent triggers, routed by the model. Two distinct roles, a capture agenda in WF1 to WF3 and a synthesis agenda in WF4, implemented as bounded workflows rather than as separate agents passing context between them.
+| Rule | Fires when | Who must act |
+| --- | --- | --- |
+| Unfinished repair meets planned work | An open repair on power circuit X and planned work on circuit X in the next shift | Maintenance Lead |
+| Missing skill for planned work | Planned work needs skill S at level L and nobody available on that shift holds it | Incoming shift supervisor |
+| Absent owner of unfinished job | An open repair whose owner is on leave or absent when the repair is due | Maintenance Lead |
+| Tired worker on risky task | A power shutdown or lock-out given to someone on their 4th night in a row, or over 10 hours that day | Incoming shift supervisor |
+| Roster breaks a labour rule | Over 48 hours in 7 days, under 12 hours rest, or overtime or night work without consent or transport | HR and Time Office |
+| Quality hold meets production plan | A batch on quality hold and planned work that uses it within 2 days | Quality Engineer |
 
-### Why the platform's hardest constraint doesn't bite
+Each risk has a stable key built from its rule and the records behind it, so a re-scan updates the existing ticket and never raises a duplicate.
 
-Agent Studio agents are reactive only. They can't be triggered by system events, which for most agent ideas is a wound you engineer around.
+## Workflows
 
-Shift handover is naturally two-sided and both sides are human-initiated. The outgoing supervisor starts a handover because their shift is ending. The incoming supervisor asks for a briefing because theirs is beginning. We chose the problem partly for that reason.
+| # | Agent | Workflow | Engine action |
+| --- | --- | --- | --- |
+| H1 | Handover | Start handover | `scan_shift_risks`, `get_shift_picture` |
+| H2 | Handover | Walk the carryovers | `scan_shift_risks` |
+| H3 | Handover | Commit handover | `commit_handover` |
+| H4 | Handover | Brief me | `scan_shift_risks`, `get_shift_picture` |
+| H5 | Handover | Confirm the shift risks | `confirm_shift_risks` |
+| C0 | Coverage | Report an absence | `record_absence` |
+| C1 | Coverage | Readiness check | `check_shift_readiness` |
+| C2 | Coverage | Find a replacement | `find_backfill` |
+| C3 | Coverage | Assign the replacement | `assign_backfill` |
+| I1 | Insights | Morning brief | `plant_brief` |
+| I2 | Insights | Ask the records | `get_shift_picture` |
+| R1 | Roster | Check the roster for rule breaks | `scan_shift_risks` |
+| R2 | Roster | Leave impact | `find_backfill` |
 
-### Closed-loop acknowledgement
+Every reply quotes the engine's output fields, so the numbers, names and ticket ids an agent gives come from the engine. Before it records an absence or assigns cover, the agent reads the details back and waits for a yes.
 
-The handover isn't complete when the shift ends. It's complete when the incoming supervisor has acknowledged every Category 1 and Category 2 item.
+## Try it
 
-Piper Alpha's handover was "complete" in the sense that one shift ended and another began. Nobody ever confirmed receipt.
+On the support portal, in order:
 
----
+1. `Handing over Line 3, end of Shift B` - five risks, opening on the Station 4 safety door
+2. `It is locked out. The panel is open and the old sensor is half out. Do not run Station 4 until Deepak Nair signs it off.` - the agent asks for a watch condition
+3. `Yes, commit the handover` - a Shift Handover ticket listing the risks carried over
+4. `Ravi Kumar EMP-011 called in sick for Line 3 night shift tonight, fever.` - an absence ticket, and the missing-skill risk comes back
+5. `Find cover for Station 4 tonight` - Kavitha Murugan can cover; Prakash Iyer is ruled out on rest
+6. `Brief me, I'm taking over Line 3 for the night shift` - the risks in order of danger
+7. `Confirmed, I understood all of them. Vikram Pillai, EMP-006` - every risk moves to Pending with his name
+8. `Morning brief` - stops, minutes lost, risks, absences and labour-rule breaks for the last 24 hours
+
+## The demo plant
+
+Kestrel Components is a fictional bracket maker in Coimbatore with three lines, plus a Pune plant that has nothing to do with the story, so the engine has to find relationships rather than match keywords. The seeder loads 28 people, 18 machines on named power circuits, 7 labour rules, 23 skill records, a roster from D-4 to D+1, 65 tickets and 7 planned changes, with 13 days of history. It loads facts only. The engine derives every shift risk. See [`code/plant/README.md`](code/plant/README.md) and [`code/plant/PLANT_CATALOGUE.md`](code/plant/PLANT_CATALOGUE.md).
+
+## Lessons from the build
+
+- App actions arrive in Agent Studio with no declared outputs, so a response block cannot see what the action returned and the model fills the gap with invented numbers. Every engine action now declares its response fields as outputs, and every reply quotes them.
+- The shift picture has to include closed tickets. Tonight's two safety-door stops were already closed, and an open-only read reported zero stops. The engine reads every status for the picture and the 14-day repeat count, and the rules act on open items only.
+- A plain custom-object list returns only the 100 most recently updated rows. The roster had exactly 100, so the first backfill row pushed the oldest shift out of the read and broke the 48-hour check. The engine now reads the roster as one query per shift.
+- One worker can stand in one place per shift. Assigning cover from another line marks the worker's original row Reassigned, and the reply names the line left short.
 
 ## Repository layout
 
 ```
 .
 ├── README.md
-├── setup_env.sh                    dedicated conda env and Jupyter kernel
 ├── docs/
-│   ├── 01-agent-config.md          copy-paste build sheet, documented as built
-│   └── 02-ai-actions-app.md        how the Stage 2 AI Actions app works
-├── seed/
-│   ├── purge_freshservice.py       clears prior demo data, dry-run by default
-│   └── seed_shift_handover.py      builds the Kestrel Components corpus
-└── ai-actions-app/                 Stage 2 FDK app, 62 tests, 98.63% coverage
+│   └── Shift Handover Intelligence Final Presentation.pptx
+└── code/
+    ├── shift-risk-engine/     FDK app: 9 AI actions, 6 rules, ticket events
+    │   ├── actions.json       action schemas AI Agent Studio reads
+    │   ├── manifest.json
+    │   ├── config/            install settings and request templates
+    │   └── server/lib/        rules, risk tickets, roster and availability logic
+    └── plant/                 Kestrel demo plant: seeder, catalogue, record builders
 ```
 
-Submission material, the written entry and the video script, lives outside this repository. Nothing here depends on it.
+## Running it
 
-## Getting started
-
-### 1. Environment
-
-FDK 10.x needs Node 24.x, so this project gets its own conda environment. Sharing one with a project pinned to Node 22 is how you end up debugging a packaging failure that is really a version mismatch.
-
-```bash
-bash setup_env.sh
-conda activate freshworks
-```
-
-| | |
-|---|---|
-| Environment | `freshworks` |
-| Python | 3.12. The seed scripts use the standard library only |
-| Node | 24.x from conda-forge |
-| Jupyter kernel | `Freshworks Hackathon (freshworks)` |
-
-### 2. Seed the instance
-
-```bash
-export FRESHSERVICE_DOMAIN=your-domain.freshservice.com
-export FRESHSERVICE_API_KEY=...          # Profile settings, Show API Key
-
-cd seed
-python3 purge_freshservice.py            # dry run
-python3 purge_freshservice.py --confirm
-python3 seed_shift_handover.py --dry-run
-python3 seed_shift_handover.py
-```
-
-This builds Kestrel Components, a fictional tier-1 automotive supplier with lines CBE-L1 to CBE-L3 at Coimbatore and PUN-L1 at Pune, and plants three traps in one Shift B window: two stoppages with the same fault signature logged by different operators, an open maintenance job that crosses the shift boundary, and a changeover scheduled at 02:00 on the same interlock.
-
-The collision between those three is the demo.
-
-### 3. Build the agent
-
-`docs/01-agent-config.md` is a copy-paste build sheet. Every field is given verbatim, with character counts checked against Agent Studio's limits.
-
-### 4. Stage 2 app
-
-```bash
-cd ai-actions-app
-npm install && npm test                  # 62 tests, 98.63% statement coverage
-fdk validate && fdk pack
-```
+1. **Prepare Freshservice.** Add the ticket fields, categories, change fields, requester fields and six custom objects listed in [`code/plant/README.md`](code/plant/README.md).
+2. **Seed the plant** (Python 3, standard library only):
+   ```bash
+   cd code/plant
+   export FRESHSERVICE_DOMAIN=your-domain.freshservice.com
+   export FRESHSERVICE_API_KEY=...        # Profile settings > View API key
+   python3 seed_plant.py --dry-run
+   python3 seed_plant.py                  # safe to re-run; --anchor YYYY-MM-DD moves "tonight"
+   ```
+3. **Pack the engine** (Node 24.x, FDK 10.x):
+   ```bash
+   cd code/shift-risk-engine
+   fdk validate
+   fdk pack --skip-coverage
+   ```
+4. **Publish and install.** Upload `dist/shift-risk-engine.zip` as a custom app version in the Freshworks Developer Portal, choose AI Agent Studio, and publish. Install it from the Freshservice app gallery with the domain (no `https://`), an agent API key and the workspace ID. [`code/shift-risk-engine/README.md`](code/shift-risk-engine/README.md) documents every action and argument.
+5. **Build the agents** in AI Agent Studio: four agents on the Kestrel Plant Operations knowledge base, the 13 workflows above, and the Handover Agent deployed to the support portal.
 
 ## Tech stack
 
 | Layer | Technology |
-|---|---|
-| Agent | Freshservice AI Agent Studio (Freddy AI), four workflows across six node types |
-| Records | Freshservice tickets, changes, problems, solution articles |
-| Integration | Custom API actions over the Freshservice REST API v2 |
-| Stage 2 | Freshworks FDK 10.x, Node 24, platform v3.0 |
-| Testing | vitest with v8 coverage, thresholds matched to the `fdk pack` gate |
-| Demo data | Python 3, idempotent seeder with dry-run and a live capability probe |
-
-## Platform constraints this was designed against
-
-Verified against a live instance rather than assumed.
-
-- Agents are reactive only. No system-event triggers.
-- No agent-to-agent handoff. The handoff node targets humans.
-- Six node types: Collect info, API Action, Execute Function, Condition paths, Custom response, Agent handoff.
-- Fourteen pre-built Functions cover arithmetic, date comparison and string operations. There is no iteration and no grouping over a collection.
-- 500 character limit on each Custom response instruction. 2,500 total instruction budget.
-- CMDB, assets, products, applications and projects are plan-gated on the target instance and return `403 require_feature`.
-- `POST /service_catalog/items` returns `405`. Categories can be created, items cannot.
-- Change creation rejects any status that is not the configured stateflow entry state.
-- The API action payload editor validates JSON on every variable insert. Inserting a property into incomplete JSON collapses the body to `{}`.
-- "Ask for confirmation" on an API action node prevents the action from executing in the support portal. The agent reports success and writes nothing.
-- AI Actions apps publish as Custom apps only. No public Marketplace listing.
+| --- | --- |
+| Agents | Freshservice AI Agent Studio, Freddy AI, support portal |
+| Engine | Freshworks FDK 10.1.9, App SDK platform 3.0, Node.js 24, serverless AI actions and ticket events |
+| Records | Freshservice tickets, changes, requesters, custom objects, SLA policies, knowledge base |
+| Release | FDK CLI, Freshworks Developer Portal, Freshservice app gallery |
+| Demo data | Python 3 seeder over the Freshservice REST API v2 |
 
 ## Sources
 
-- [Why poor shift handover can lead to serious incidents](https://www.ehstoday.com/safety/article/21920292/why-poor-shift-handover-can-lead-to-serious-oil-gas-incidents), the 40% figure, the Piper Alpha, Texas City and Buncefield findings, and the 80% logbook figure
-- [Unplanned downtime cost, 2026](https://www.info2soft.com/blogs/unplanned-downtime-cost-2026-updated.html)
-- [Multi-agent orchestration patterns for production](https://beam.ai/agentic-insights/multi-agent-orchestration-patterns-production)
-- [AI Actions, Freshworks App SDK v3.0](https://developers.freshworks.com/docs/app-sdk/v3.0/common/serverless-apps/ai-actions/)
+- Share of plant incidents that start at shift change: Yokogawa.
+- Cost of unplanned downtime: Siemens, *The True Cost of Downtime 2024*.
 
 ---
 
-Built by [Jonathan Jerrick](https://github.com/Jonathan-Jerrick) for TGPF 2026.
+Jonathan Jerrick B, NIT Trichy · jonathanjerrick1410@gmail.com

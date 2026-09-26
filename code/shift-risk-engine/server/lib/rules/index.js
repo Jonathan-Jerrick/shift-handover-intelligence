@@ -21,4 +21,4 @@ function runAll(ctx) {
   return risks;
 }
 
-module.exports = { ALL, runAll };
+exports = { ALL, runAll };

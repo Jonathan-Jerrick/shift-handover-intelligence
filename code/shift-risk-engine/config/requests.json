@@ -9,12 +9,15 @@
         "Content-Type": "application/json"
       },
       "query": {
-        "query": "<%= context.query %>",
+        "query": "\"<%= context.query %>\"",
         "page": "<%= context.page %>",
         "per_page": "100"
       }
     },
-    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
   },
   "listTickets": {
     "schema": {
@@ -32,7 +35,10 @@
         "per_page": "100"
       }
     },
-    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
   },
   "getTicket": {
     "schema": {
@@ -44,7 +50,10 @@
         "Content-Type": "application/json"
       }
     },
-    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
   },
   "createTicket": {
     "schema": {
@@ -55,9 +64,14 @@
         "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
         "Content-Type": "application/json"
       },
-      "query": { "workspace_id": "<%= iparam.workspace_id %>" }
+      "query": {
+        "workspace_id": "<%= iparam.workspace_id %>"
+      }
     },
-    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 2,
+      "retryDelay": 1000
+    }
   },
   "updateTicket": {
     "schema": {
@@ -69,7 +83,10 @@
         "Content-Type": "application/json"
       }
     },
-    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 2,
+      "retryDelay": 1000
+    }
   },
   "addTicketNote": {
     "schema": {
@@ -81,7 +98,10 @@
         "Content-Type": "application/json"
       }
     },
-    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 2,
+      "retryDelay": 1000
+    }
   },
   "listChanges": {
     "schema": {
@@ -98,7 +118,10 @@
         "per_page": "100"
       }
     },
-    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
   },
   "listObjects": {
     "schema": {
@@ -110,7 +133,10 @@
         "Content-Type": "application/json"
       }
     },
-    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
   },
   "listObjectRecords": {
     "schema": {
@@ -126,7 +152,10 @@
         "per_page": "100"
       }
     },
-    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
   },
   "updateObjectRecord": {
     "schema": {
@@ -138,7 +167,10 @@
         "Content-Type": "application/json"
       }
     },
-    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 2,
+      "retryDelay": 1000
+    }
   },
   "createObjectRecord": {
     "schema": {
@@ -150,7 +182,10 @@
         "Content-Type": "application/json"
       }
     },
-    "options": { "maxAttempts": 2, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 2,
+      "retryDelay": 1000
+    }
   },
   "listRequesters": {
     "schema": {
@@ -166,6 +201,28 @@
         "per_page": "100"
       }
     },
-    "options": { "maxAttempts": 3, "retryDelay": 1000 }
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
+  },
+  "queryObjectRecords": {
+    "schema": {
+      "method": "GET",
+      "host": "<%= iparam.freshservice_domain %>",
+      "path": "/api/v2/objects/<%= context.object_id %>/records",
+      "headers": {
+        "Authorization": "Basic <%= encode(iparam.api_key + ':X') %>",
+        "Content-Type": "application/json"
+      },
+      "query": {
+        "query": "<%= context.query %>",
+        "page_size": "100"
+      }
+    },
+    "options": {
+      "maxAttempts": 3,
+      "retryDelay": 1000
+    }
   }
 }
