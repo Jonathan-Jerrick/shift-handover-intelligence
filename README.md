@@ -2,7 +2,7 @@
 
 Four Freddy AI agents and a rules engine on Freshservice that find every shift risk at a factory shift change, give each one an owner, and get it confirmed before the next shift starts.
 
-Built solo by Jonathan Jerrick B (NIT Trichy) in the 24-hour round of The Great Agent Hackathon, TGPF 2026, Track 1.
+Built solo by Jonathan Jerrick B (NIT Trichy) in the 24-hour final of The Great Agent Hackathon (TGPF 2026) at the Freshworks office in Bengaluru, where it won Track 2, Platform Agent Skills and Knowledge. Twenty finalists reached the final from 600+ participants.
 
 ## What it is
 
@@ -197,15 +197,55 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
 ```
 .
 ├── README.md
+├── .gitignore
 ├── docs/
-│   └── Shift Handover Intelligence Final Presentation.pptx
+│   └── Shift Handover Intelligence Final Presentation.pptx   the final-round deck
 └── code/
-    ├── shift-risk-engine/     FDK app: 9 AI actions, 6 rules, ticket events
-    │   ├── actions.json       action schemas AI Agent Studio reads
-    │   ├── manifest.json
-    │   ├── config/            install settings and request templates
-    │   └── server/lib/        rules, risk tickets, roster and availability logic
-    └── plant/                 Kestrel demo plant: seeder, catalogue, record builders
+    ├── shift-risk-engine/          Freshworks FDK app (platform 3.0, Node 24)
+    │   ├── README.md               every action, its arguments and its output fields
+    │   ├── manifest.json           the 9 serverless functions, ticket events and request templates
+    │   ├── actions.json            input and output schemas that AI Agent Studio reads for each action
+    │   ├── package.json            test dependencies (Vitest)
+    │   ├── vitest.config.js        unit-test and coverage settings
+    │   ├── config/
+    │   │   ├── iparams.json        install settings: Freshservice domain, API key, workspace ID
+    │   │   └── requests.json       13 request templates for the Freshservice REST API v2
+    │   ├── server/
+    │   │   ├── server.js           entry point: the action handlers, ticket events and install hooks
+    │   │   ├── lib/
+    │   │   │   ├── actions.js      the 9 AI actions the agents call
+    │   │   │   ├── rules/          one file per shift-risk rule, registered in index.js
+    │   │   │   │   ├── index.js
+    │   │   │   │   ├── unfinished-repair-meets-planned-work.js
+    │   │   │   │   ├── missing-skill-for-planned-work.js
+    │   │   │   │   ├── absent-owner-of-unfinished-job.js
+    │   │   │   │   ├── tired-worker-on-risky-task.js
+    │   │   │   │   ├── roster-breaks-a-labour-rule.js
+    │   │   │   │   └── quality-hold-meets-production-plan.js
+    │   │   │   ├── risk-ticket.js  raises, updates, resolves and reopens risk tickets, and keeps the risk index
+    │   │   │   ├── availability.js rest hours, hours in 7 days, leave and consent checks per worker
+    │   │   │   ├── context.js      builds the shift picture the rules read
+    │   │   │   ├── plant.js        reads and caches the plant's custom objects
+    │   │   │   ├── shifts.js       shift windows A, B and C in IST
+    │   │   │   ├── freshservice.js paging, statuses, priorities and API calls
+    │   │   │   └── util.js         small helpers
+    │   │   └── test_data/          sample arguments for each action, for local runs with `fdk run`
+    │   └── tests/
+    │       └── server.test.js      smoke tests for the server's exported handlers
+    └── plant/                      Kestrel demo plant (Python 3, standard library only)
+        ├── README.md               Freshservice setup and what the plant contains
+        ├── PLANT_CATALOGUE.md      every seeded record, as tables
+        ├── seed_plant.py           loads the plant through the REST API; safe to re-run, has --dry-run
+        ├── catalogue.py            prints the catalogue without touching Freshservice
+        └── kestrel/
+            ├── __init__.py
+            ├── master.py           sites, lines, machines, power circuits, shifts and labour rules
+            ├── people.py           the 28 workers and what each one is certified to do
+            ├── roster.py           who works where, from D-4 to D+1
+            ├── events.py           stops, repairs, absences, leave, quality holds and planned changes
+            ├── knowledge.py        the knowledge-base articles the agents ground on
+            ├── clock.py            every date as an offset from one anchor day
+            └── build.py            turns the plant spec into an ordered list of records to load
 ```
 
 ## Running it
@@ -225,6 +265,7 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
    fdk validate
    fdk pack --skip-coverage
    ```
+   `npx vitest run --coverage` runs the unit tests, which check that the server loads and exports its handlers. The rules and actions were verified end to end on the live Freshservice instance, through the support portal, before the final.
 4. **Publish and install.** Upload `dist/shift-risk-engine.zip` as a custom app version in the Freshworks Developer Portal, choose AI Agent Studio, and publish. Install it from the Freshservice app gallery with the domain (no `https://`), an agent API key and the workspace ID. [`code/shift-risk-engine/README.md`](code/shift-risk-engine/README.md) documents every action and argument.
 5. **Build the agents** in AI Agent Studio: four agents on the Kestrel Plant Operations knowledge base, the 13 workflows above, and the Handover Agent deployed to the support portal.
 
