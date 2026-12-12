@@ -7,12 +7,13 @@ const manifest = require('../manifest.json');
 const common = manifest.modules.common;
 
 describe('server.js matches what Freshservice is told about the app', () => {
-  test('every AI action in actions.json has a server function and a manifest entry', () => {
-    const names = Object.keys(actions);
-    expect(names).toHaveLength(9);
-    names.forEach((name) => {
+  test('actions.json and the manifest list the same 9 functions, and each has a server handler', () => {
+    const declared = Object.keys(actions).sort();
+    const functions = Object.keys(common.functions).sort();
+    expect(functions).toEqual(declared);
+    expect(functions).toHaveLength(9);
+    functions.forEach((name) => {
       expect(typeof server[name]).toBe('function');
-      expect(common.functions[name]).toBeDefined();
     });
   });
 

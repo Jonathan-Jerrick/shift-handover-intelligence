@@ -1,5 +1,6 @@
 const { LINE, SHIFT_DATE, TWO_AM, person, rosterRow, ticket, change, makeContext } = require('./test-plant');
 
+const ctxlib = require('../server/lib/context');
 const rules = require('../server/lib/rules/index');
 const unfinishedRepair = require('../server/lib/rules/unfinished-repair-meets-planned-work');
 const qualityHold = require('../server/lib/rules/quality-hold-meets-production-plan');
@@ -44,9 +45,8 @@ describe('Unfinished repair meets planned work', () => {
     expect(unfinishedRepair.detect(makeContext({ tickets: [doorRepair], changes: [later] }))).toHaveLength(0);
   });
 
-  test('ignores a repair that is already resolved', () => {
-    const resolved = Object.assign({}, doorRepair, { status: 4 });
-    expect(unfinishedRepair.detect(makeContext({ tickets: [resolved], changes: [changeover] }))).toHaveLength(0);
+  test('the scan context hands the rules only open and pending tickets', () => {
+    expect([2, 3, 4, 5].map((status) => ctxlib.isOpen({ status }))).toEqual([true, true, false, false]);
   });
 });
 
@@ -197,9 +197,13 @@ describe('Missing skill for planned work', () => {
 
 describe('runAll', () => {
   test('collects risks from every rule and keeps going when one rule throws', () => {
+    const hold = ticket(71, 'Quality', 'Quality hold', 'Parts batch MC-17 on hold', { record_id: 'QH-9', shift_date: SHIFT_DATE, shift: 'B' });
     const ctx = makeContext({
-      tickets: [doorRepair],
-      changes: [change(110, TWO_AM, { record_id: 'CHG-9', line: LINE, power_circuit_id: 'PC-L3-04' })]
+      tickets: [doorRepair, hold],
+      changes: [
+        change(110, TWO_AM, { record_id: 'CHG-9', line: LINE, power_circuit_id: 'PC-L3-04' }),
+        change(111, TWO_AM, { record_id: 'CHG-10', parts_batch: 'MC-17' })
+      ]
     });
     const original = rules.ALL[1].detect;
     rules.ALL[1].detect = () => {
@@ -209,6 +213,8 @@ describe('runAll', () => {
     try {
       const names = rules.runAll(ctx).map((r) => r.ruleName);
       expect(names).toContain('Unfinished repair meets planned work');
+      expect(names).toContain('Quality hold meets production plan');
+      expect(names).not.toContain('Missing skill for planned work');
       expect(spy).toHaveBeenCalled();
     } finally {
       rules.ALL[1].detect = original;
