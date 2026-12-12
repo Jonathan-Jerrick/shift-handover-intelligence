@@ -223,7 +223,7 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
 .
 ├── README.md
 ├── .gitignore
-├── .github/workflows/tests.yml   runs the engine's unit tests on every push and pull request
+├── .github/workflows/tests.yml   runs the engine's unit tests on pushes to main and on pull requests
 ├── docs/
 │   ├── Shift Handover Intelligence Final Presentation.pptx   the final-round deck
 │   └── screenshots/            the support-portal screenshots shown above
@@ -296,7 +296,7 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
    fdk validate
    fdk pack --skip-coverage
    ```
-   `npm ci && npx vitest run --coverage` runs the unit tests, which GitHub Actions also runs on every push and pull request. They check each of the six rules against a small test plant, both raising a risk and staying quiet, plus the shift clock and that every action and event in the manifest has a handler. The actions that call Freshservice were verified end to end on the live instance, through the support portal, before the final.
+   `npm ci && npx vitest run --coverage` runs the unit tests, which GitHub Actions also runs on every push to `main` and every pull request. They check each of the six rules against a small test plant, both raising a risk and staying quiet, plus the shift clock and that every action and event in the manifest has a handler. The actions that call Freshservice were verified end to end on the live instance, through the support portal, before the final.
 4. **Publish and install.** Upload `dist/shift-risk-engine.zip` as a custom app version in the Freshworks Developer Portal, choose AI Agent Studio, and publish. Install it from the Freshservice app gallery with the domain (no `https://`), an agent API key and the workspace ID. [`code/shift-risk-engine/README.md`](code/shift-risk-engine/README.md) documents every action and argument.
 5. **Build the agents** in AI Agent Studio: four agents on the Kestrel Plant Operations knowledge base, the 13 workflows above, and the Handover Agent deployed to the support portal.
 
