@@ -1,8 +1,16 @@
 # Shift Handover Intelligence
 
+[![tests](https://github.com/Jonathan-Jerrick/shift-handover-intelligence/actions/workflows/tests.yml/badge.svg)](https://github.com/Jonathan-Jerrick/shift-handover-intelligence/actions/workflows/tests.yml)
+
 Four Freddy AI agents and a rules engine on Freshservice that find every shift risk at a factory shift change, give each one an owner, and get it confirmed before the next shift starts.
 
 Built solo by Jonathan Jerrick B (NIT Trichy) in the 24-hour final of The Great Agent Hackathon (TGPF 2026) at the Freshworks office in Bengaluru, where it won Track 2, Platform Agent Skills and Knowledge. Twenty finalists reached the final from 600+ participants.
+
+## Demo video
+
+[![Shift Handover Intelligence demo video](https://img.youtube.com/vi/P7PxeZefhxI/maxresdefault.jpg)](https://youtu.be/P7PxeZefhxI)
+
+A walkthrough of the final-round build running on Freshservice. [Watch it on YouTube.](https://youtu.be/P7PxeZefhxI)
 
 ## What it is
 
@@ -181,6 +189,23 @@ On the support portal, in order:
 7. `Confirmed, I understood all of them. Vikram Pillai, EMP-006` - every risk moves to Pending with his name
 8. `Morning brief` - stops, minutes lost, risks, absences and labour-rule breaks for the last 24 hours
 
+## Screenshots
+
+Taken on the support portal during the final, in the order of the demo.
+
+| | |
+| --- | --- |
+| ![The Handover Agent opens on the most dangerous open item](docs/screenshots/01-handover-opens-on-the-top-risk.png) | ![The agent asks what the incoming shift should watch for](docs/screenshots/02-watch-condition-recorded.png) |
+| **1. Handover starts.** Five open shift risks, and the agent opens on the half-repaired Station 4 safety door. | **2. Watch condition.** The supervisor describes the door's state and the agent asks what the next shift must watch for. |
+| ![The handover is committed as a ticket listing every risk carried over](docs/screenshots/03-handover-committed.png) | ![An absence phoned in is read back, confirmed and recorded](docs/screenshots/04-absence-recorded.png) |
+| **3. Handover committed.** A handover ticket lists every open risk carried into the next shift. | **4. Absence recorded.** The agent reads the absence back, waits for a yes, logs it and updates the roster, and the engine raises the missing-skill risk. |
+| ![Replacement candidates ranked by skill, rest and hours](docs/screenshots/05-replacement-ranked.png) | ![The chosen replacement is assigned after a read-back](docs/screenshots/06-replacement-assigned.png) |
+| **5. Cover found.** Kavitha Murugan can cover; Prakash Iyer is ruled out on rest and Farhan Sheikh is absent. | **6. Cover assigned.** The roster moves Kavitha to Station 4, and the reply names the line she leaves one welder short. |
+| ![The incoming supervisor's brief](docs/screenshots/07-incoming-supervisor-brief.png) | ![The incoming supervisor confirms every risk by name](docs/screenshots/08-risks-confirmed-by-name.png) |
+| **7. Incoming brief.** The night supervisor inherits six risks and is asked to confirm each one before taking over. | **8. Risks confirmed.** Vikram Pillai confirms all six by name, and each risk ticket moves to Pending. |
+| ![The plant head's morning brief](docs/screenshots/09-morning-brief.png) | ![Risk, absence and handover tickets in the Freshservice agent portal](docs/screenshots/10-risk-tickets-in-freshservice.png) |
+| **9. Morning brief.** Stops, minutes lost, risks raised and confirmed, repairs, absences and labour-rule breaks, with what to act on first. | **10. The audit trail.** Every risk, absence and handover is a Freshservice ticket with an owner and a status. |
+
 ## The demo plant
 
 Kestrel Components is a fictional bracket maker in Coimbatore with three lines, plus a Pune plant that has nothing to do with the story, so the engine has to find relationships rather than match keywords. The seeder loads 28 people, 18 machines on named power circuits, 7 labour rules, 23 skill records, a roster from D-4 to D+1, 65 tickets and 7 planned changes, with 13 days of history. It loads facts only. The engine derives every shift risk. See [`code/plant/README.md`](code/plant/README.md) and [`code/plant/PLANT_CATALOGUE.md`](code/plant/PLANT_CATALOGUE.md).
@@ -198,8 +223,10 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
 .
 ├── README.md
 ├── .gitignore
+├── .github/workflows/tests.yml   runs the engine's unit tests on pushes to main and on pull requests
 ├── docs/
-│   └── Shift Handover Intelligence Final Presentation.pptx   the final-round deck
+│   ├── Shift Handover Intelligence Final Presentation.pptx   the final-round deck
+│   └── screenshots/            the support-portal screenshots shown above
 └── code/
     ├── shift-risk-engine/          Freshworks FDK app (platform 3.0, Node 24)
     │   ├── README.md               every action, its arguments and its output fields
@@ -211,7 +238,7 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
     │   │   ├── iparams.json        install settings: Freshservice domain, API key, workspace ID
     │   │   └── requests.json       13 request templates for the Freshservice REST API v2
     │   ├── server/
-    │   │   ├── server.js           entry point: the action handlers, ticket events and install hooks
+    │   │   ├── server.js           entry point: the action handlers and ticket events
     │   │   ├── lib/
     │   │   │   ├── actions.js      the 9 AI actions the agents call
     │   │   │   ├── rules/          one file per shift-risk rule, registered in index.js
@@ -231,7 +258,11 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
     │   │   │   └── util.js         small helpers
     │   │   └── test_data/          sample arguments for each action, for local runs with `fdk run`
     │   └── tests/
-    │       └── server.test.js      smoke tests for the server's exported handlers
+    │       ├── rules.test.js       each of the six rules, raising a risk and staying quiet
+    │       ├── shifts.test.js      shift windows and IST times
+    │       ├── server.test.js      every action and event in the manifest has a handler
+    │       ├── test-plant.js       a small plant and shift context for the rule tests
+    │       └── fdk-modules.js      loads server modules the way the FDK runtime does
     └── plant/                      Kestrel demo plant (Python 3, standard library only)
         ├── README.md               Freshservice setup and what the plant contains
         ├── PLANT_CATALOGUE.md      every seeded record, as tables
@@ -265,7 +296,7 @@ Kestrel Components is a fictional bracket maker in Coimbatore with three lines, 
    fdk validate
    fdk pack --skip-coverage
    ```
-   `npx vitest run --coverage` runs the unit tests, which check that the server loads and exports its handlers. The rules and actions were verified end to end on the live Freshservice instance, through the support portal, before the final.
+   `npm ci && npx vitest run --coverage` runs the unit tests, which GitHub Actions also runs on every push to `main` and every pull request. They check each of the six rules against a small test plant, both raising a risk and staying quiet, plus the shift clock and that every action and event in the manifest has a handler. The actions that call Freshservice were verified end to end on the live instance, through the support portal, before the final.
 4. **Publish and install.** Upload `dist/shift-risk-engine.zip` as a custom app version in the Freshworks Developer Portal, choose AI Agent Studio, and publish. Install it from the Freshservice app gallery with the domain (no `https://`), an agent API key and the workspace ID. [`code/shift-risk-engine/README.md`](code/shift-risk-engine/README.md) documents every action and argument.
 5. **Build the agents** in AI Agent Studio: four agents on the Kestrel Plant Operations knowledge base, the 13 workflows above, and the Handover Agent deployed to the support portal.
 

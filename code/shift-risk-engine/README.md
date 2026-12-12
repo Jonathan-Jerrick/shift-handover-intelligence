@@ -78,10 +78,12 @@ fdk pack --skip-coverage
 Three installation parameters: `freshservice_domain` (for example
 `acme.freshservice.com`), `api_key` (secure, an agent API key), and `workspace_id`.
 
-`fdk pack` enforces 80% unit-test coverage. This app ships no unit tests by choice and is published
-as a Custom app, which does not go through Marketplace review, so `--skip-coverage` is the intended
-path. `package.json`, `vitest.config.js` and `tests/` are the scaffold FDK 10.1.9 generates; with
-them `fdk validate` reports zero errors.
+`fdk pack` enforces 80% unit-test coverage across `server/`. The tests in `tests/` cover the six
+rules (about 99% of their statements), the shift clock, and that every action and event in the
+manifest has a handler. The actions that call Freshservice are not unit-tested, so overall coverage
+is about 53%. The app is published as a Custom app, which does not go through Marketplace review, so
+`--skip-coverage` is the intended path. Run the tests with `npm ci && npx vitest run --coverage`;
+GitHub Actions runs them on pushes to `main` and on pull requests.
 
 Publish as a **Custom app** in the Developer Portal, make it available to AI Agent Studio, and
 install it on the target account with the three iparams filled in.
